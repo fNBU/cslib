@@ -6,7 +6,7 @@ Authors: Adam Layne
 
 module
 
-public import Cslib.Foundations.Logic.ConsequenceSystem
+public import Cslib.Foundations.Logic.EntailmentSystem
 public import Mathlib.ModelTheory.Syntax
 
 /-! # Definite Horn programs with function symbols
@@ -24,7 +24,7 @@ Facts are rules with an empty body.
 - `Atom`, `GroundAtom`, `Rule`, `Program` : syntax.
 - `Program.models` : the Herbrand models.
 - `Program.Derives` : derivability by rule instances.
-- `consequenceSystem` : programs, ground atoms, and membership in every Herbrand model.
+- `entailmentSystem` : programs, ground atoms, and membership in every Herbrand model.
 
 ## Main statements
 
@@ -85,14 +85,14 @@ end Program
 
 /-- Definite Horn programs over `L`: a program entails a ground atom if the atom belongs to every
 Herbrand model of the program. -/
-def consequenceSystem (L : Language.{u, v}) (Var : Type w) : ConsequenceSystem where
+def entailmentSystem (L : Language.{u, v}) (Var : Type w) : EntailmentSystem where
   Theory := Program L Var
   Query := GroundAtom L
   Entails P g := ∀ M ∈ P.models, g ∈ M
 
 /-- Entailment is derivability. -/
 theorem entails_iff_derives (P : Program L Var) (g : GroundAtom L) :
-    (consequenceSystem L Var).Entails P g ↔ P.Derives g := by
+    (entailmentSystem L Var).Entails P g ↔ P.Derives g := by
   constructor
   · intro h
     exact h {g | P.Derives g} fun r hr σ hb => Program.Derives.rule hr σ hb

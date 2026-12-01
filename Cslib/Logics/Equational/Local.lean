@@ -19,7 +19,7 @@ Sentences and queries are both equations.
 
 - `signature`, `denote`, `syntacticLogic` : the presentation.
 - `quote`, `denoteEquiv` : closed phrases correspond one-to-one to terms and equations.
-- `isomorphism` : the presentation is isomorphic to `Equational.consequenceSystem`.
+- `isomorphism` : the presentation is isomorphic to `Equational.entailmentSystem`.
 - `groundTranslation` : every constructor of the syntax without variables is translated to the
   same constructor of the syntax with variables in `Var`.
 - `localOfGround` : this translation is a local embedding.
@@ -83,13 +83,13 @@ def denote {L : Language.{u, v}} {Var : Type w} {s : PhraseSort}
       | .equation => fun args => ⟨args false, args true⟩) φ
 
 /-- Equational logic as a syntactic logic: sentences and queries are equations, and entailment is
-that of `Equational.consequenceSystem` on the denoted equations. -/
+that of `Equational.entailmentSystem` on the denoted equations. -/
 def syntacticLogic (L : Language.{u, v}) (Var : Type w) : SyntacticLogic where
   signature := signature L Var
   sentence := .equation
   query := .equation
   IsTheory _ := True
-  Entails T q := (consequenceSystem L Var).Entails (denote '' T) (denote q)
+  Entails T q := (entailmentSystem L Var).Entails (denote '' T) (denote q)
 
 /-- The closed phrase for a term. -/
 def quoteTerm {L : Language.{u, v}} {Var : Type w} :
@@ -159,10 +159,10 @@ def denoteEquiv (L : Language.{u, v}) (Var : Type w) (s : PhraseSort) :
   left_inv := quote_denote
   right_inv := denote_quote s
 
-/-- The syntactic presentation of equational logic is isomorphic to `consequenceSystem`: theories
+/-- The syntactic presentation of equational logic is isomorphic to `entailmentSystem`: theories
 correspond through the image under `denote`, and queries through `denote`. -/
 def isomorphism (L : Language.{u, v}) (Var : Type w) :
-    (syntacticLogic L Var).toConsequenceSystem.Isomorphism (consequenceSystem L Var) where
+    (syntacticLogic L Var).toEntailmentSystem.Isomorphism (entailmentSystem L Var) where
   onTheory :=
     { toFun := fun T => denote '' T.1
       invFun := fun E => ⟨quote .equation '' E, trivial⟩
@@ -240,15 +240,16 @@ def localOfGround (L : Language.{u, v}) (Var : Type w) :
         exact ⟨_, ⟨φ, hφ, rfl⟩, denote_apply Var φ⟩
     have hq : denote (((groundTranslation L Var).apply q).castSort rfl) =
         Equation.relabel Empty.elim (denote q) := denote_apply Var q
-    exact (Iff.of_eq (congrArg₂ (consequenceSystem L Var).Entails himage hq)).trans
+    exact (Iff.of_eq (congrArg₂ (entailmentSystem L Var).Entails himage hq)).trans
       ((ofGround L Var).entails_iff (denote (s := .equation) '' T) (denote (s := .equation) q))
 
 /-- The local embedding of ground equations corresponds to `ofGround` under the isomorphisms of
 the two presentations: the square of embeddings commutes. -/
 theorem isomorphism_trans_ofGround_agrees (L : Language.{u, v}) (Var : Type w) :
-    ((isomorphism L Empty).toEmbedding.trans (ofGround L Var)).Agrees
-      ((localOfGround L Var).toEmbedding.trans (isomorphism L Var).toEmbedding) := by
-  have himage : ∀ T : (syntacticLogic L Empty).toConsequenceSystem.Theory,
+    ((isomorphism L Empty).toConservativeTranslation.trans (ofGround L Var)).Agrees
+      ((localOfGround L Var).toConservativeTranslation.trans
+        (isomorphism L Var).toConservativeTranslation) := by
+  have himage : ∀ T : (syntacticLogic L Empty).toEntailmentSystem.Theory,
       Equation.relabel Empty.elim '' (denote '' T.1) =
         denote '' ((fun φ => ((groundTranslation L Var).apply φ).castSort rfl) '' T.1) := by
     intro T
@@ -259,14 +260,14 @@ theorem isomorphism_trans_ofGround_agrees (L : Language.{u, v}) (Var : Type w) :
     · rintro ⟨_, ⟨φ, hφ, rfl⟩, rfl⟩
       exact ⟨denote φ, ⟨φ, hφ, rfl⟩, (denote_apply Var φ).symm⟩
   refine ⟨fun T q => ?_, fun T q => ?_⟩
-  · change (consequenceSystem L Var).Entails (Equation.relabel Empty.elim '' (denote '' T.1)) q ↔
-      (consequenceSystem L Var).Entails
+  · change (entailmentSystem L Var).Entails (Equation.relabel Empty.elim '' (denote '' T.1)) q ↔
+      (entailmentSystem L Var).Entails
         (denote '' ((fun φ => ((groundTranslation L Var).apply φ).castSort rfl) '' T.1)) q
     rw [himage T]
     exact Iff.rfl
-  · change (consequenceSystem L Var).Entails T
+  · change (entailmentSystem L Var).Entails T
         (Equation.relabel Empty.elim (denote (s := .equation) q)) ↔
-      (consequenceSystem L Var).Entails T
+      (entailmentSystem L Var).Entails T
         (denote (((groundTranslation L Var).apply q).castSort rfl))
     have hq : denote (((groundTranslation L Var).apply q).castSort rfl) =
         Equation.relabel Empty.elim (denote (s := .equation) q) := denote_apply Var q

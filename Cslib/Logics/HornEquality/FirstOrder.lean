@@ -50,7 +50,7 @@ private theorem realize_rule_toSentence [DecidableEq Var] {M : Type*} [L.Structu
 
 /-- Horn clauses with equality over `L` embed in first-order logic over `L`. -/
 noncomputable def toFirstOrder (L : Language.{u, v}) (Var : Type w) [DecidableEq Var] :
-    (consequenceSystem L Var).Embedding (firstOrderConsequenceSystem L) where
+    (entailmentSystem L Var).ConservativeTranslation (firstOrderEntailmentSystem L) where
   onTheory T := Rule.toSentence '' T
   onQuery a := FunctionFreeHorn.forallClosure a.toFormula
   entails_iff T a := by

@@ -180,7 +180,7 @@ def interpretationStructure {D : Type*} (I : ∀ a, FirstOrderConstant L a → a
   RelMap R xs := (applyN _ (I _ (.rel R)) xs).down
 
 theorem entails_ofFormula_iff (T : L.Theory) (φ : L.Sentence) :
-    (consequenceSystem.{max u v, max u v} (FirstOrderConstant L)).Entails (ofFormula '' T)
+    (entailmentSystem.{max u v, max u v} (FirstOrderConstant L)).Entails (ofFormula '' T)
       (ofFormula φ) ↔ T ⊨ᵇ φ := by
     constructor
     · intro H M e xs
@@ -201,8 +201,8 @@ theorem entails_ofFormula_iff (T : L.Theory) (φ : L.Sentence) :
 
 /-- First-order logic over `L` embeds in higher-order logic over the constants of `L`. -/
 def ofFirstOrder (L : Language.{u, v}) :
-    (firstOrderConsequenceSystem L).Embedding
-      (consequenceSystem.{max u v, max u v} (FirstOrderConstant L)) where
+    (firstOrderEntailmentSystem L).ConservativeTranslation
+      (entailmentSystem.{max u v, max u v} (FirstOrderConstant L)) where
   onTheory T := ofFormula '' T
   onQuery := ofFormula
   entails_iff T φ := entails_ofFormula_iff T φ

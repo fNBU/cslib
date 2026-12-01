@@ -121,8 +121,8 @@ private theorem subst_groundAtom {α : Type*} (g : GroundAtom Pred Const)
 nonempty: a fact becomes a rule with an empty body, and with variables and no constants there are
 no substitutions, so that rule has no instance. -/
 noncomputable def toFirstOrderHorn (Pred Var Const : Type u) [Nonempty Const] :
-    (consequenceSystem Pred Var Const).Embedding
-      (FirstOrderHorn.consequenceSystem (language Pred Const) Var) where
+    (entailmentSystem Pred Var Const).ConservativeTranslation
+      (FirstOrderHorn.entailmentSystem (language Pred Const) Var) where
   onTheory T :=
     ⟨Rule.toFirstOrderHorn '' ↑T.1.rules ∪
       (fun g => ⟨g.toFirstOrderHorn, []⟩) '' (↑T.2 : Set (GroundAtom Pred Const))⟩

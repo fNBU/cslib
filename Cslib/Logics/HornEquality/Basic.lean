@@ -6,7 +6,7 @@ Authors: Adam Layne
 
 module
 
-public import Cslib.Foundations.Logic.ConsequenceSystem
+public import Cslib.Foundations.Logic.EntailmentSystem
 public import Mathlib.ModelTheory.Semantics
 
 /-! # Horn clauses with equality and function symbols
@@ -20,7 +20,7 @@ holds, under every assignment, in every nonempty structure in which the rules ho
 
 - `Atom`, `Rule` : syntax.
 - `Atom.toFormula`, `Atom.Holds`, `Rule.Holds` : satisfaction.
-- `consequenceSystem` : sets of rules, atoms, and truth in every structure.
+- `entailmentSystem` : sets of rules, atoms, and truth in every structure.
 -/
 
 @[expose] public section
@@ -62,7 +62,7 @@ def Rule.Holds (r : Rule L Var) (M : Type*) [L.Structure M] : Prop :=
 
 /-- Horn clauses with equality over `L`: a set of rules entails an atom if the atom is satisfied
 under every assignment in every nonempty structure in which every rule holds. -/
-def consequenceSystem (L : Language.{u, v}) (Var : Type w) : ConsequenceSystem where
+def entailmentSystem (L : Language.{u, v}) (Var : Type w) : EntailmentSystem where
   Theory := Set (Rule L Var)
   Query := Atom L Var
   Entails T a := ∀ (M : Type (max u v)) [L.Structure M] [Nonempty M],

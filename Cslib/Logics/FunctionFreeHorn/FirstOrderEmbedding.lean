@@ -27,8 +27,8 @@ universe u
 
 /-- Function-free Horn programs embed in first-order logic over `language Pred Const`. -/
 noncomputable def toFirstOrder (Pred Var Const : Type u) [DecidableEq Var] [Nonempty Const] :
-    (consequenceSystem Pred Var Const).Embedding
-      (firstOrderConsequenceSystem (language Pred Const)) where
+    (entailmentSystem Pred Var Const).ConservativeTranslation
+      (firstOrderEntailmentSystem (language Pred Const)) where
   onTheory T := T.1.theory T.2
   onQuery := GroundAtom.toSentence
   entails_iff T g :=

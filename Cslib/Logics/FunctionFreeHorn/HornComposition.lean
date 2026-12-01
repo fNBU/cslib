@@ -75,7 +75,8 @@ theorem finEmbedding_trans_mapEmbedding_agrees (Atom : Type u) (Var : Type v) (C
         simp_all [FunctionFreeHorn.Atom.subst, Finset.image_image, Function.comp_def]
         exact ⟨rfl, rfl⟩
   refine ⟨fun T q => ?_, fun T q => Iff.rfl⟩
-  exact (by simp only [ConsequenceSystem.Embedding.trans, Function.comp, Horn.finEmbedding,
+  exact (by simp only [EntailmentSystem.ConservativeTranslation.trans, Function.comp,
+      Horn.finEmbedding,
     Horn.mapEmbedding, ofFinHorn, toHorn, ofFinProgram]; rw [key T]; rfl)
 
 end Cslib.Logic.FunctionFreeHorn

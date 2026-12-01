@@ -20,7 +20,7 @@ theories (SMT) solvers.
 
 ## Main definitions
 
-- `moduloConsequenceSystem` : first-order logic over `L.sum L'` modulo the class `K`.
+- `moduloEntailmentSystem` : first-order logic over `L.sum L'` modulo the class `K`.
 - `ofFirstOrder` : first-order logic over `L'` is the case of an empty background language.
 -/
 
@@ -33,8 +33,8 @@ open FirstOrder FirstOrder.Language
 universe u v u' v'
 
 /-- First-order logic over `L.sum L'` modulo the class `K` of `L`-structures. -/
-def moduloConsequenceSystem (L : Language.{u, v}) (L' : Language.{u', v'})
-    (K : ∀ (M : Type (max u v u' v')) [L.Structure M], Prop) : ConsequenceSystem where
+def moduloEntailmentSystem (L : Language.{u, v}) (L' : Language.{u', v'})
+    (K : ∀ (M : Type (max u v u' v')) [L.Structure M], Prop) : EntailmentSystem where
   Theory := (L.sum L').Theory
   Query := (L.sum L').Sentence
   Entails T φ := ∀ (M : Type (max u v u' v')) [L.Structure M] [L'.Structure M] [Nonempty M],
@@ -43,8 +43,8 @@ def moduloConsequenceSystem (L : Language.{u, v}) (L' : Language.{u', v'})
 /-- First-order logic over `L'` embeds in first-order logic modulo the empty background language
 with no restriction on structures. -/
 def ofFirstOrder (L' : Language.{u', v'}) :
-    (firstOrderConsequenceSystem L').Embedding
-      (moduloConsequenceSystem Language.empty L' fun _ _ => True) where
+    (firstOrderEntailmentSystem L').ConservativeTranslation
+      (moduloEntailmentSystem Language.empty L' fun _ _ => True) where
   onTheory := LHom.sumInr.onTheory
   onQuery := LHom.sumInr.onSentence
   entails_iff T φ := by

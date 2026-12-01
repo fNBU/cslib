@@ -81,8 +81,8 @@ private theorem ground_eval {α : Type*} (v : α → Const) (g : GroundAtom Pred
 /-- Function-free Horn programs embed in constrained Horn clauses over the structure of
 constants. -/
 noncomputable def toConstrainedHorn (Pred Var Const : Type u) [Nonempty Const] :
-    (consequenceSystem Pred Var Const).Embedding
-      (@ConstrainedHorn.consequenceSystem (language Pred Const) Const
+    (entailmentSystem Pred Var Const).ConservativeTranslation
+      (@ConstrainedHorn.entailmentSystem (language Pred Const) Const
         (constantsStructure Pred Const) Pred Var) where
   onTheory T :=
     (Rule.toConstrainedHorn '' ↑T.1.rules ∪

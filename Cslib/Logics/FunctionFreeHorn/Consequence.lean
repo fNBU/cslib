@@ -17,7 +17,7 @@ belongs to every model of the program that contains the input facts.
 
 ## Main definitions
 
-- `consequenceSystem` : function-free Horn programs with input facts.
+- `entailmentSystem` : function-free Horn programs with input facts.
 - `toHorn` : the embedding into propositional Horn programs over ground atoms, by grounding.
 - `ofFinHorn` : the embedding of finite propositional Horn programs, reading each atom as a
   predicate applied to no arguments.
@@ -37,7 +37,7 @@ variable {Pred : Type u} {Var : Type v} {Const : Type w}
 
 /-- Function-free Horn programs with input facts: `(P, X)` entails a ground atom if the atom
 belongs to every model of `P` containing `X`. -/
-def consequenceSystem (Pred : Type u) (Var : Type v) (Const : Type w) : ConsequenceSystem where
+def entailmentSystem (Pred : Type u) (Var : Type v) (Const : Type w) : EntailmentSystem where
   Theory := Program Pred Var Const × Finset (GroundAtom Pred Const)
   Query := GroundAtom Pred Const
   Entails T g := ∀ M ∈ T.1.models, ↑T.2 ⊆ M → g ∈ M
@@ -45,7 +45,7 @@ def consequenceSystem (Pred : Type u) (Var : Type v) (Const : Type w) : Conseque
 /-- Entailment is derivability. -/
 theorem entails_iff_derives (P : Program Pred Var Const) (X : Finset (GroundAtom Pred Const))
     (g : GroundAtom Pred Const) :
-    (consequenceSystem Pred Var Const).Entails (P, X) g ↔ P.Derives X g := by
+    (entailmentSystem Pred Var Const).Entails (P, X) g ↔ P.Derives X g := by
   refine ⟨fun h => h _ (P.setOf_derives_mem_models X) fun g hg => Program.Derives.fact hg,
     fun h M hM hXM => P.derives_mem_of_mem_models hM hXM h⟩
 
@@ -53,8 +53,8 @@ theorem entails_iff_derives (P : Program Pred Var Const) (X : Finset (GroundAtom
 atoms. -/
 def toHorn (Pred : Type u) (Var : Type v) (Const : Type w) [DecidableEq Pred]
     [DecidableEq Const] :
-    (consequenceSystem Pred Var Const).Embedding
-      (Horn.consequenceSystem (GroundAtom Pred Const)) where
+    (entailmentSystem Pred Var Const).ConservativeTranslation
+      (Horn.entailmentSystem (GroundAtom Pred Const)) where
   onTheory T := T.1.groundAll T.2
   onQuery := id
   entails_iff T g := by
@@ -73,7 +73,7 @@ nonempty: with variables and no constants there are no substitutions, so no rule
 instance. -/
 def ofFinHorn (Atom : Type u) (Var : Type v) (Const : Type w) [DecidableEq Atom]
     [DecidableEq Var] [DecidableEq Const] [Nonempty Const] :
-    (Horn.finConsequenceSystem Atom).Embedding (consequenceSystem Atom Var Const) where
+    (Horn.finEntailmentSystem Atom).ConservativeTranslation (entailmentSystem Atom Var Const) where
   onTheory P := (ofFinProgram Var Const P, ∅)
   onQuery a := ⟨a, []⟩
   entails_iff P a := by

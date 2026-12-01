@@ -120,8 +120,8 @@ private theorem realize_toFormula_iff_mem {D M : Type*} [L.Structure D] [L.Struc
 to `D`. -/
 noncomputable def toModulo (L : Language.{u, v}) (D : Type (max u v w)) [L.Structure D]
     [Nonempty D] (Pred : Type w) (Var : Type x) [DecidableEq Var] :
-    (consequenceSystem L D Pred Var).Embedding
-      (moduloConsequenceSystem L (predicateLanguage Pred) fun M _ => Nonempty (M ≃[L] D)) where
+    (entailmentSystem L D Pred Var).ConservativeTranslation
+      (moduloEntailmentSystem L (predicateLanguage Pred) fun M _ => Nonempty (M ≃[L] D)) where
   onTheory T := Clause.toSentence '' T
   onQuery := Atom.toFormula
   entails_iff T q := by

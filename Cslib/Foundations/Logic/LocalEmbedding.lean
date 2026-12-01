@@ -6,7 +6,7 @@ Authors: Adam Layne
 
 module
 
-public import Cslib.Foundations.Logic.ConsequenceSystem
+public import Cslib.Foundations.Logic.EntailmentSystem
 public import Cslib.Foundations.Logic.Phrase
 public import Mathlib.Data.Set.Finite.Basic
 
@@ -206,7 +206,7 @@ structure SyntacticLogic where
 namespace SyntacticLogic
 
 /-- The consequence system of a syntactic logic. -/
-def toConsequenceSystem (A : SyntacticLogic.{u, v}) : ConsequenceSystem where
+def toEntailmentSystem (A : SyntacticLogic.{u, v}) : EntailmentSystem where
   Theory := {T : Set (Closed A.signature A.sentence) // A.IsTheory T}
   Query := Closed A.signature A.query
   Entails T q := A.Entails T.1 q
@@ -263,8 +263,8 @@ def onQuery (e : LocalEmbedding A B) : Closed A.signature A.query → Closed B.s
   e.translation.applyCast e.onSort_query
 
 /-- A local embedding is an embedding of consequence systems. -/
-def toEmbedding (e : LocalEmbedding A B) :
-    A.toConsequenceSystem.Embedding B.toConsequenceSystem where
+def toConservativeTranslation (e : LocalEmbedding A B) :
+    A.toEntailmentSystem.ConservativeTranslation B.toEntailmentSystem where
   onTheory T := ⟨e.onSentence '' T.1, e.isTheory_image T.1 T.2⟩
   onQuery := e.onQuery
   entails_iff T q := e.entails_iff T.1 q T.2

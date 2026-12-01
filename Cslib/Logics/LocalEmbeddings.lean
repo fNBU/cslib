@@ -106,13 +106,13 @@ def denote {Atom : Type u} [DecidableEq Atom] {s : PhraseSort} (φ : Closed (sig
       | .clause _ => fun args => ⟨Finset.univ.image fun j => args (some j), args none⟩) φ
 
 /-- Propositional Horn programs as a syntactic logic: sentences are clauses, queries are atoms,
-and entailment is that of `Horn.consequenceSystem` on the denoted program. -/
+and entailment is that of `Horn.entailmentSystem` on the denoted program. -/
 def syntacticLogic (Atom : Type u) [DecidableEq Atom] : SyntacticLogic where
   signature := signature Atom
   sentence := .clause
   query := .atom
   IsTheory _ := True
-  Entails T q := (consequenceSystem Atom).Entails ⟨denote '' T⟩ (denote q)
+  Entails T q := (entailmentSystem Atom).Entails ⟨denote '' T⟩ (denote q)
 
 /-- Finite propositional Horn programs: the same syntax and entailment, with only the finite sets
 of clauses as theories. -/
@@ -121,7 +121,7 @@ def finSyntacticLogic (Atom : Type u) [DecidableEq Atom] : SyntacticLogic where
   sentence := .clause
   query := .atom
   IsTheory T := T.Finite
-  Entails T q := (consequenceSystem Atom).Entails ⟨denote '' T⟩ (denote q)
+  Entails T q := (entailmentSystem Atom).Entails ⟨denote '' T⟩ (denote q)
 
 /-- Propositional Horn programs are monotone. -/
 theorem monotone_syntacticLogic (Atom : Type u) [DecidableEq Atom] :

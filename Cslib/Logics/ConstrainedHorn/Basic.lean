@@ -6,7 +6,7 @@ Authors: Adam Layne
 
 module
 
-public import Cslib.Foundations.Logic.ConsequenceSystem
+public import Cslib.Foundations.Logic.EntailmentSystem
 public import Mathlib.ModelTheory.Semantics
 
 /-! # Constrained Horn clauses
@@ -23,7 +23,7 @@ is in every interpretation satisfying the clauses.
 
 - `Atom`, `Clause` : syntax.
 - `Atom.eval`, `Clause.Holds` : evaluation in `D` and satisfaction by an interpretation.
-- `consequenceSystem` : sets of clauses, closed atoms, and membership in every satisfying
+- `entailmentSystem` : sets of clauses, closed atoms, and membership in every satisfying
   interpretation.
 -/
 
@@ -64,8 +64,8 @@ def Clause.Holds (c : Clause L Pred Var) (I : Set (Pred × List D)) : Prop :=
 
 /-- Constrained Horn clauses over the background structure `D`: a set of clauses entails a closed
 atom if the atom's fact is in every interpretation satisfying the clauses. -/
-def consequenceSystem (L : Language.{u, v}) (D : Type y) [L.Structure D] (Pred : Type w)
-    (Var : Type x) : ConsequenceSystem where
+def entailmentSystem (L : Language.{u, v}) (D : Type y) [L.Structure D] (Pred : Type w)
+    (Var : Type x) : EntailmentSystem where
   Theory := Set (Clause L Pred Var)
   Query := Atom L Pred Empty
   Entails T q := ∀ I : Set (Pred × List D), (∀ c ∈ T, c.Holds I) → q.eval (default : Empty → D) ∈ I

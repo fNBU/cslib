@@ -177,7 +177,7 @@ public import Cslib.Foundations.Data.Polynomial.Monotone
 public import Cslib.Foundations.Data.Set.Saturation
 public import Cslib.Foundations.Data.StackTape
 public import Cslib.Foundations.Lint.Basic
-public import Cslib.Foundations.Logic.ConsequenceSystem
+public import Cslib.Foundations.Logic.EntailmentSystem
 public import Cslib.Foundations.Logic.InferenceSystem
 public import Cslib.Foundations.Logic.LocalEmbedding
 public import Cslib.Foundations.Logic.LogicalEquivalence

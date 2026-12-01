@@ -86,7 +86,7 @@ private theorem derives_holds {P : FirstOrderHorn.Program L Var}
 
 /-- Horn programs with function symbols over `L` embed in Horn clauses with equality over `L`. -/
 def ofFirstOrderHorn (L : Language.{u, v}) (Var : Type w) [Nonempty (L.Term Empty)] :
-    (FirstOrderHorn.consequenceSystem L Var).Embedding (consequenceSystem L Var) where
+    (FirstOrderHorn.entailmentSystem L Var).ConservativeTranslation (entailmentSystem L Var) where
   onTheory P := ofRule '' P.rules
   onQuery := ofGroundAtom
   entails_iff P g := by

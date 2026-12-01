@@ -24,7 +24,7 @@ universe u v w
 
 /-- Equational theories over `L` embed in Horn clauses with equality over `L`. -/
 def ofEquational (L : Language.{u, v}) (Var : Type w) :
-    (Equational.consequenceSystem L Var).Embedding (consequenceSystem L Var) where
+    (Equational.entailmentSystem L Var).ConservativeTranslation (entailmentSystem L Var) where
   onTheory E := (fun e => ⟨.eq e.lhs e.rhs, []⟩) '' E
   onQuery e := .eq e.lhs e.rhs
   entails_iff E e := by

@@ -105,7 +105,7 @@ theorem realize_of_derives [DecidableEq Var] {P : Program L Var} {M : Type*} [L.
 /-- Definite Horn programs over `L` embed in first-order logic over `L`. -/
 noncomputable def toFirstOrder (L : Language.{u, v}) (Var : Type w) [DecidableEq Var]
     [Nonempty (L.Term Empty)] :
-    (consequenceSystem L Var).Embedding (firstOrderConsequenceSystem L) where
+    (entailmentSystem L Var).ConservativeTranslation (firstOrderEntailmentSystem L) where
   onTheory := Program.theory
   onQuery := Atom.toFormula
   entails_iff P g := by

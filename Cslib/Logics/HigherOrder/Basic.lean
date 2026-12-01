@@ -6,7 +6,7 @@ Authors: Adam Layne
 
 module
 
-public import Cslib.Foundations.Logic.ConsequenceSystem
+public import Cslib.Foundations.Logic.EntailmentSystem
 public import Mathlib.Data.Set.Basic
 
 /-! # Higher-order logic with standard semantics
@@ -25,7 +25,7 @@ under which the set is true in every environment, the formula is true in every e
 
 - `Ty`, `Term` : syntax.
 - `Ty.Sem`, `Env`, `Term.eval` : standard semantics.
-- `consequenceSystem` : sets of formulas, formulas, and truth under every interpretation.
+- `entailmentSystem` : sets of formulas, formulas, and truth under every interpretation.
 -/
 
 @[expose] public section
@@ -97,7 +97,7 @@ def Term.eval (I : ∀ a, C a → a.Sem D) : {a : Ty} → Env D → Term C a →
 /-- Higher-order logic over the signature `C`, with domains in universe `w`: a set of formulas
 entails a formula if the formula is true in every environment under every interpretation, over a
 nonempty domain, in which every formula of the set is true in every environment. -/
-def consequenceSystem (C : Ty → Type u) : ConsequenceSystem where
+def entailmentSystem (C : Ty → Type u) : EntailmentSystem where
   Theory := Set (Term C .prop)
   Query := Term C .prop
   Entails T φ := ∀ (D : Type w) [Nonempty D] (I : ∀ a, C a → a.Sem D),
