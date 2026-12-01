@@ -179,6 +179,7 @@ public import Cslib.Foundations.Data.StackTape
 public import Cslib.Foundations.Lint.Basic
 public import Cslib.Foundations.Logic.ConsequenceSystem
 public import Cslib.Foundations.Logic.InferenceSystem
+public import Cslib.Foundations.Logic.LocalEmbedding
 public import Cslib.Foundations.Logic.LogicalEquivalence
 public import Cslib.Foundations.Logic.Operators
 public import Cslib.Foundations.MeasureTheory.FiniteSupport
@@ -306,6 +307,7 @@ public import Cslib.Logics.LinearLogic.CLL.CutElimination
 public import Cslib.Logics.LinearLogic.CLL.EtaExpansion
 public import Cslib.Logics.LinearLogic.CLL.MLL
 public import Cslib.Logics.LinearLogic.CLL.PhaseSemantics.Basic
+public import Cslib.Logics.LocalEmbeddings
 public import Cslib.Logics.Modal.Basic
 public import Cslib.Logics.Modal.Denotation
 public import Cslib.Logics.Modal.Lean.Basic
