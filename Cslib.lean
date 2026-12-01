@@ -177,6 +177,7 @@ public import Cslib.Foundations.Data.Polynomial.Monotone
 public import Cslib.Foundations.Data.Set.Saturation
 public import Cslib.Foundations.Data.StackTape
 public import Cslib.Foundations.Lint.Basic
+public import Cslib.Foundations.Logic.ConsequenceSystem
 public import Cslib.Foundations.Logic.InferenceSystem
 public import Cslib.Foundations.Logic.LogicalEquivalence
 public import Cslib.Foundations.Logic.Operators
@@ -273,10 +274,13 @@ public import Cslib.Languages.Mech.LocalComputation
 public import Cslib.Languages.StatefulProcesses.Basic
 public import Cslib.Languages.StatefulProcesses.Network
 public import Cslib.Logics.BTL.Basic
+public import Cslib.Logics.FirstOrder.Consequence
 public import Cslib.Logics.FunctionFreeHorn.Automata
 public import Cslib.Logics.FunctionFreeHorn.Basic
 public import Cslib.Logics.FunctionFreeHorn.Coalgebra
+public import Cslib.Logics.FunctionFreeHorn.Consequence
 public import Cslib.Logics.FunctionFreeHorn.FirstOrder
+public import Cslib.Logics.FunctionFreeHorn.FirstOrderEmbedding
 public import Cslib.Logics.FunctionFreeHorn.LeastModel
 public import Cslib.Logics.FunctionFreeHorn.SemiNaive
 public import Cslib.Logics.HML.Basic
@@ -299,6 +303,7 @@ public import Cslib.Logics.Propositional.Defs
 public import Cslib.Logics.Propositional.Horn.AutomatonCoalgebra
 public import Cslib.Logics.Propositional.Horn.Closure
 public import Cslib.Logics.Propositional.Horn.Coalgebra
+public import Cslib.Logics.Propositional.Horn.Consequence
 public import Cslib.Logics.Propositional.Horn.FiniteCoalgebra
 public import Cslib.Logics.Propositional.Horn.NaiveEvaluation
 public import Cslib.Logics.Propositional.NaturalDeduction.Basic
