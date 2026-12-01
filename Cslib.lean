@@ -279,6 +279,7 @@ public import Cslib.Logics.ConstrainedHorn.Basic
 public import Cslib.Logics.ConstrainedHorn.FunctionFreeHorn
 public import Cslib.Logics.ConstrainedHorn.Modulo
 public import Cslib.Logics.Equational.Basic
+public import Cslib.Logics.Equational.Local
 public import Cslib.Logics.FirstOrder.Consequence
 public import Cslib.Logics.FirstOrder.Modulo
 public import Cslib.Logics.FirstOrderHorn.Basic

@@ -23,7 +23,8 @@ expressive power of programming languages" (1991), with entailment in place of t
 - `Phrase` : the phrases of a signature, with holes; `Closed` : phrases without holes;
   `Phrase.fold` : evaluation of closed phrases in an algebra of the signature.
 - `Translation` : a map on sorts and a template for each constructor; `Translation.apply`.
-- `SyntacticLogic` : a signature, a sort of sentences, a sort of queries, and entailment.
+- `SyntacticLogic` : a signature, a sort of sentences, a sort of queries, which sets of sentences
+  are theories, and entailment.
 - `LocalEmbedding` : a translation that preserves and reflects entailment.
 - `Context`, `SyntacticLogic.Indistinguishable` : contexts, and phrases that no context separates.
 - `SyntacticLogic.Monotone`, `SyntacticLogic.Compact` : properties that transfer backwards along
@@ -120,7 +121,8 @@ def Translation.Uniform {A : Signature.{u, v}} {B : Signature.{w, w'}} (_τ : Tr
   sorry
 
 /-- A logic presented by its syntax: closed phrases of one sort are the sentences, closed phrases
-of another are the queries, and a theory is a set of sentences. -/
+of another are the queries, and a theory is a set of sentences that the logic admits (for example
+every set, or every finite set). -/
 structure SyntacticLogic where
   /-- The syntax. -/
   signature : Signature.{u, v}
@@ -128,24 +130,27 @@ structure SyntacticLogic where
   sentence : signature.Sorts
   /-- The sort of queries. -/
   query : signature.Sorts
-  /-- `Entails T q`: the set of sentences `T` entails the query `q`. -/
+  /-- The sets of sentences that are theories of the logic. -/
+  IsTheory : Set (Closed signature sentence) → Prop
+  /-- `Entails T q`: the set of sentences `T` entails the query `q`. It is read only when `T` is
+  a theory. -/
   Entails : Set (Closed signature sentence) → Closed signature query → Prop
 
 namespace SyntacticLogic
 
 /-- The consequence system of a syntactic logic. -/
 def toConsequenceSystem (A : SyntacticLogic.{u, v}) : ConsequenceSystem where
-  Theory := Set (Closed A.signature A.sentence)
+  Theory := {T : Set (Closed A.signature A.sentence) // A.IsTheory T}
   Query := Closed A.signature A.query
-  Entails := A.Entails
+  Entails T q := A.Entails T.1 q
 
 /-- Adding sentences to a theory does not remove consequences. -/
 def Monotone (A : SyntacticLogic.{u, v}) : Prop :=
-  ∀ T T' q, T ⊆ T' → A.Entails T q → A.Entails T' q
+  ∀ T T' q, A.IsTheory T → A.IsTheory T' → T ⊆ T' → A.Entails T q → A.Entails T' q
 
-/-- Every consequence of a theory is a consequence of a finite part of it. -/
+/-- Every consequence of a theory is a consequence of a finite theory contained in it. -/
 def Compact (A : SyntacticLogic.{u, v}) : Prop :=
-  ∀ T q, A.Entails T q → ∃ F ⊆ T, F.Finite ∧ A.Entails F q
+  ∀ T q, A.IsTheory T → A.Entails T q → ∃ F ⊆ T, F.Finite ∧ A.IsTheory F ∧ A.Entails F q
 
 end SyntacticLogic
 
@@ -162,12 +167,14 @@ inside a query, never changes whether the theory entails the query. -/
 def SyntacticLogic.Indistinguishable (A : SyntacticLogic.{u, v}) {s : A.signature.Sorts}
     (φ ψ : Closed A.signature s) : Prop :=
   (∀ (C : Context A.signature s A.sentence) T q,
-      A.Entails (insert (C.fill φ) T) q ↔ A.Entails (insert (C.fill ψ) T) q) ∧
-    ∀ (D : Context A.signature s A.query) T, A.Entails T (D.fill φ) ↔ A.Entails T (D.fill ψ)
+      A.IsTheory (insert (C.fill φ) T) → A.IsTheory (insert (C.fill ψ) T) →
+        (A.Entails (insert (C.fill φ) T) q ↔ A.Entails (insert (C.fill ψ) T) q)) ∧
+    ∀ (D : Context A.signature s A.query) T, A.IsTheory T →
+      (A.Entails T (D.fill φ) ↔ A.Entails T (D.fill ψ))
 
 /-- A local embedding: a translation of syntax that sends sentences to sentences and queries to
-queries, such that a theory entails a query exactly when the sentence-by-sentence translation of
-the theory entails the translation of the query. -/
+queries and theories to theories, such that a theory entails a query exactly when the
+sentence-by-sentence translation of the theory entails the translation of the query. -/
 structure LocalEmbedding (A : SyntacticLogic.{u, v}) (B : SyntacticLogic.{w, w'}) where
   /-- The translation of syntax. -/
   translation : Translation A.signature B.signature
@@ -175,10 +182,13 @@ structure LocalEmbedding (A : SyntacticLogic.{u, v}) (B : SyntacticLogic.{w, w'}
   onSort_sentence : translation.onSort A.sentence = B.sentence
   /-- Queries are translated to queries. -/
   onSort_query : translation.onSort A.query = B.query
+  /-- The translation of a theory is a theory. -/
+  isTheory_image : ∀ T, A.IsTheory T →
+    B.IsTheory ((fun φ => (translation.apply φ).castSort onSort_sentence) '' T)
   /-- Entailment is preserved and reflected. -/
-  entails_iff : ∀ T q,
-    B.Entails ((fun φ => (translation.apply φ).castSort onSort_sentence) '' T)
-      ((translation.apply q).castSort onSort_query) ↔ A.Entails T q
+  entails_iff : ∀ T q, A.IsTheory T →
+    (B.Entails ((fun φ => (translation.apply φ).castSort onSort_sentence) '' T)
+      ((translation.apply q).castSort onSort_query) ↔ A.Entails T q)
 
 namespace LocalEmbedding
 
@@ -187,9 +197,11 @@ variable {A : SyntacticLogic.{u, v}} {B : SyntacticLogic.{w, w'}}
 /-- A local embedding is an embedding of consequence systems. -/
 def toEmbedding (e : LocalEmbedding A B) :
     A.toConsequenceSystem.Embedding B.toConsequenceSystem where
-  onTheory T := (fun φ => (e.translation.apply φ).castSort e.onSort_sentence) '' T
+  onTheory T :=
+    ⟨(fun φ => (e.translation.apply φ).castSort e.onSort_sentence) '' T.1,
+      e.isTheory_image T.1 T.2⟩
   onQuery q := (e.translation.apply q).castSort e.onSort_query
-  entails_iff := e.entails_iff
+  entails_iff T q := e.entails_iff T.1 q T.2
 
 /-- Monotonicity transfers backwards along a local embedding. -/
 theorem monotone (e : LocalEmbedding A B) (h : B.Monotone) : A.Monotone := by
