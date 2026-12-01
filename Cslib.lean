@@ -275,12 +275,15 @@ public import Cslib.Languages.StatefulProcesses.Basic
 public import Cslib.Languages.StatefulProcesses.Network
 public import Cslib.Logics.BTL.Basic
 public import Cslib.Logics.FirstOrder.Consequence
+public import Cslib.Logics.FirstOrderHorn.Basic
+public import Cslib.Logics.FirstOrderHorn.FirstOrder
 public import Cslib.Logics.FunctionFreeHorn.Automata
 public import Cslib.Logics.FunctionFreeHorn.Basic
 public import Cslib.Logics.FunctionFreeHorn.Coalgebra
 public import Cslib.Logics.FunctionFreeHorn.Consequence
 public import Cslib.Logics.FunctionFreeHorn.FirstOrder
 public import Cslib.Logics.FunctionFreeHorn.FirstOrderEmbedding
+public import Cslib.Logics.FunctionFreeHorn.FirstOrderHornEmbedding
 public import Cslib.Logics.FunctionFreeHorn.LeastModel
 public import Cslib.Logics.FunctionFreeHorn.SemiNaive
 public import Cslib.Logics.HML.Basic
