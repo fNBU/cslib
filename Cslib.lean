@@ -274,7 +274,12 @@ public import Cslib.Languages.Mech.LocalComputation
 public import Cslib.Languages.StatefulProcesses.Basic
 public import Cslib.Languages.StatefulProcesses.Network
 public import Cslib.Logics.BTL.Basic
+public import Cslib.Logics.ConstrainedHorn.Basic
+public import Cslib.Logics.ConstrainedHorn.FunctionFreeHorn
+public import Cslib.Logics.ConstrainedHorn.Modulo
+public import Cslib.Logics.Equational.Basic
 public import Cslib.Logics.FirstOrder.Consequence
+public import Cslib.Logics.FirstOrder.Modulo
 public import Cslib.Logics.FirstOrderHorn.Basic
 public import Cslib.Logics.FirstOrderHorn.FirstOrder
 public import Cslib.Logics.FunctionFreeHorn.Automata
@@ -289,6 +294,13 @@ public import Cslib.Logics.FunctionFreeHorn.HornComposition
 public import Cslib.Logics.FunctionFreeHorn.LeastModel
 public import Cslib.Logics.FunctionFreeHorn.SemiNaive
 public import Cslib.Logics.HML.Basic
+public import Cslib.Logics.HigherOrder.Basic
+public import Cslib.Logics.HigherOrder.FirstOrder
+public import Cslib.Logics.HornEquality.Basic
+public import Cslib.Logics.HornEquality.Composition
+public import Cslib.Logics.HornEquality.Equational
+public import Cslib.Logics.HornEquality.FirstOrder
+public import Cslib.Logics.HornEquality.FirstOrderHorn
 public import Cslib.Logics.LinearLogic.CLL.Basic
 public import Cslib.Logics.LinearLogic.CLL.CutElimination
 public import Cslib.Logics.LinearLogic.CLL.EtaExpansion
