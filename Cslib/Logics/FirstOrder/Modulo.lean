@@ -11,12 +11,7 @@ public import Mathlib.ModelTheory.LanguageMap
 
 /-! # First-order logic modulo background structures
 
-The symbols are split in two languages: `L`, whose symbols have a meaning fixed in advance, and
-`L'`, whose symbols are free. A class `K` of `L`-structures gives the allowed meanings of `L` (one
-structure up to isomorphism for a theory such as integer arithmetic). A theory entails a sentence
-if the sentence is true in every nonempty structure for both languages whose `L`-part is in `K`
-and in which the theory is true. This is the consequence relation of satisfiability modulo
-theories (SMT) solvers.
+The symbols are split in two languages: `L`, whose symbols have a meaning fixed in advance, and `L'`, whose symbols are free. A class `K` of `L`-structures gives the allowed meanings of `L` (one structure up to isomorphism for a theory such as integer arithmetic). A theory entails a sentence if the sentence is true in every nonempty structure for both languages whose `L`-part is in `K` and in which the theory is true. This is the consequence relation of satisfiability modulo theories (SMT) solvers.
 
 ## Main definitions
 
@@ -40,8 +35,7 @@ def moduloEntailmentSystem (L : Language.{u, v}) (L' : Language.{u', v'})
   Entails T φ := ∀ (M : Type (max u v u' v')) [L.Structure M] [L'.Structure M] [Nonempty M],
     K M → M ⊨ T → M ⊨ φ
 
-/-- First-order logic over `L'` embeds in first-order logic modulo the empty background language
-with no restriction on structures. -/
+/-- First-order logic over `L'` embeds in first-order logic modulo the empty background language with no restriction on structures. -/
 def ofFirstOrder (L' : Language.{u', v'}) :
     (firstOrderEntailmentSystem L').ConservativeTranslation
       (moduloEntailmentSystem Language.empty L' fun _ _ => True) where

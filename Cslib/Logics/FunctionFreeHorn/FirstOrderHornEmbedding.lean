@@ -12,14 +12,11 @@ public import Cslib.Logics.FunctionFreeHorn.FirstOrder
 
 /-! # Function-free Horn programs embed in Horn programs with function symbols
 
-A function-free program over predicates `Pred` and constants `Const` is a Horn program over
-`language Pred Const`, whose only function symbols are the constants. Input facts become rules
-with an empty body.
+A function-free program over predicates `Pred` and constants `Const` is a Horn program over `language Pred Const`, whose only function symbols are the constants. Input facts become rules with an empty body.
 
 ## Main definitions
 
-- `Atom.toFirstOrderHorn`, `GroundAtom.toFirstOrderHorn`, `Rule.toFirstOrderHorn` : the
-  translation of syntax.
+- `Atom.toFirstOrderHorn`, `GroundAtom.toFirstOrderHorn`, `Rule.toFirstOrderHorn` : the translation of syntax.
 - `toFirstOrderHorn` : the embedding.
 -/
 

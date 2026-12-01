@@ -11,8 +11,7 @@ public import Cslib.Logics.HornEquality.FirstOrderHorn
 
 /-! # The two embeddings of Horn programs with function symbols in first-order logic agree
 
-Reading a program as Horn clauses with equality and then translating to first-order logic gives a
-theory with the same consequences as `FirstOrderHorn.toFirstOrder`.
+Reading a program as Horn clauses with equality and then translating to first-order logic gives a theory with the same consequences as `FirstOrderHorn.toFirstOrder`.
 -/
 
 @[expose] public section
@@ -42,8 +41,7 @@ private theorem ofRule_toSentence {L : Language.{u, v}} {Var : Type w} [Decidabl
   simp only [Rule.toSentence, FirstOrderHorn.Rule.toSentence, ofRule, List.map_map]
   rfl
 
-/-- Horn with function symbols → Horn with equality → first-order logic agrees with the direct
-embedding Horn with function symbols → first-order logic. -/
+/-- Horn with function symbols → Horn with equality → first-order logic agrees with the direct embedding Horn with function symbols → first-order logic. -/
 theorem ofFirstOrderHorn_trans_toFirstOrder_agrees (L : Language.{u, v}) (Var : Type w)
     [DecidableEq Var] :
     ((ofFirstOrderHorn L Var).trans (toFirstOrder L Var)).Agrees

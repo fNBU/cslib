@@ -12,9 +12,7 @@ public import Cslib.Logics.FunctionFreeHorn.FirstOrder
 
 /-! # Constrained Horn clauses embed in first-order logic modulo the background structure
 
-The free language has every predicate as a relation symbol of every arity. A clause becomes the
-universal closure of `constraint ⊓ body₁ ⊓ … ⊓ bodyₙ ⟹ head`, and a closed atom becomes an atomic
-sentence. The background class is the structures isomorphic to `D`.
+The free language has every predicate as a relation symbol of every arity. A clause becomes the universal closure of `constraint ⊓ body₁ ⊓ … ⊓ bodyₙ ⟹ head`, and a closed atom becomes an atomic sentence. The background class is the structures isomorphic to `D`.
 
 ## Main definitions
 
@@ -31,8 +29,7 @@ open FirstOrder FirstOrder.Language
 
 universe u v w x
 
-/-- The language with every predicate as a relation symbol of every arity and no function
-symbols. -/
+/-- The language with every predicate as a relation symbol of every arity and no function symbols. -/
 def predicateLanguage (Pred : Type w) : Language.{0, w} where
   Functions _ := PEmpty
   Relations _ := Pred
@@ -116,8 +113,7 @@ private theorem realize_toFormula_iff_mem {D M : Type*} [L.Structure D] [L.Struc
   simp [Atom.eval, HomClass.realize_term]
 
 
-/-- Constrained Horn clauses over `D` embed in first-order logic modulo the structures isomorphic
-to `D`. -/
+/-- Constrained Horn clauses over `D` embed in first-order logic modulo the structures isomorphic to `D`. -/
 noncomputable def toModulo (L : Language.{u, v}) (D : Type (max u v w)) [L.Structure D]
     [Nonempty D] (Pred : Type w) (Var : Type x) [DecidableEq Var] :
     (entailmentSystem L D Pred Var).ConservativeTranslation

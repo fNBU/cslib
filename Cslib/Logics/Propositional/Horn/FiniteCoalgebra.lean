@@ -10,10 +10,7 @@ public import Cslib.Logics.Propositional.Horn.Coalgebra
 
 /-! # Finite propositional Horn programs as coalgebras
 
-A propositional Horn program in which every atom heads finitely many clauses is a coalgebra of
-`X ↦ Finset (Finset X)`. The inclusion `Finset (Finset X) → Set (Finset X)` is a natural
-transformation into `hornFunctor`, so every such coalgebra is a `hornFunctor` coalgebra and every
-coalgebra morphism stays a morphism.
+A propositional Horn program in which every atom heads finitely many clauses is a coalgebra of `X ↦ Finset (Finset X)`. The inclusion `Finset (Finset X) → Set (Finset X)` is a natural transformation into `hornFunctor`, so every such coalgebra is a `hornFunctor` coalgebra and every coalgebra morphism stays a morphism.
 
 ## Main definitions
 

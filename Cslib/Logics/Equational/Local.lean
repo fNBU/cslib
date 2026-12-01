@@ -11,17 +11,14 @@ public import Cslib.Logics.Equational.Basic
 
 /-! # Equational theories as a syntactic logic; ground equations embed locally
 
-The syntax of equational logic over a first-order language `L` has two sorts, terms and equations.
-Its constructors are the variables, the function symbols of `L`, and the equation of two terms.
-Sentences and queries are both equations.
+The syntax of equational logic over a first-order language `L` has two sorts, terms and equations. Its constructors are the variables, the function symbols of `L`, and the equation of two terms. Sentences and queries are both equations.
 
 ## Main definitions
 
 - `signature`, `denote`, `syntacticLogic` : the presentation.
 - `quote`, `denoteEquiv` : closed phrases correspond one-to-one to terms and equations.
 - `isomorphism` : the presentation is isomorphic to `Equational.entailmentSystem`.
-- `groundTranslation` : every constructor of the syntax without variables is translated to the
-  same constructor of the syntax with variables in `Var`.
+- `groundTranslation` : every constructor of the syntax without variables is translated to the same constructor of the syntax with variables in `Var`.
 - `localOfGround` : this translation is a local embedding.
 
 ## Main statements
@@ -53,8 +50,7 @@ inductive Constructor (L : Language.{u, v}) (Var : Type w) where
   /-- The equation of two terms. -/
   | equation
 
-/-- The syntax of equational logic. The positions of an equation are its left-hand side (`false`)
-and its right-hand side (`true`). -/
+/-- The syntax of equational logic. The positions of an equation are its left-hand side (`false`) and its right-hand side (`true`). -/
 def signature (L : Language.{u, v}) (Var : Type w) : Signature where
   Sorts := PhraseSort
   Constructor := Constructor L Var
@@ -82,8 +78,7 @@ def denote {L : Language.{u, v}} {Var : Type w} {s : PhraseSort}
       | .func f => fun args => Language.Term.func f args
       | .equation => fun args => ⟨args false, args true⟩) φ
 
-/-- Equational logic as a syntactic logic: sentences and queries are equations, and entailment is
-that of `Equational.entailmentSystem` on the denoted equations. -/
+/-- Equational logic as a syntactic logic: sentences and queries are equations, and entailment is that of `Equational.entailmentSystem` on the denoted equations. -/
 def syntacticLogic (L : Language.{u, v}) (Var : Type w) : SyntacticLogic where
   signature := signature L Var
   sentence := .equation
@@ -159,8 +154,7 @@ def denoteEquiv (L : Language.{u, v}) (Var : Type w) (s : PhraseSort) :
   left_inv := quote_denote
   right_inv := denote_quote s
 
-/-- The syntactic presentation of equational logic is isomorphic to `entailmentSystem`: theories
-correspond through the image under `denote`, and queries through `denote`. -/
+/-- The syntactic presentation of equational logic is isomorphic to `entailmentSystem`: theories correspond through the image under `denote`, and queries through `denote`. -/
 def isomorphism (L : Language.{u, v}) (Var : Type w) :
     (syntacticLogic L Var).toEntailmentSystem.Isomorphism (entailmentSystem L Var) where
   onTheory :=
@@ -187,8 +181,7 @@ def isomorphism (L : Language.{u, v}) (Var : Type w) :
   onQuery := denoteEquiv L Var .equation
   entails_iff _ _ := Iff.rfl
 
-/-- Each constructor of the syntax without variables becomes the same constructor of the syntax
-with variables in `Var`, applied to its arguments. -/
+/-- Each constructor of the syntax without variables becomes the same constructor of the syntax with variables in `Var`, applied to its arguments. -/
 def groundTranslation (L : Language.{u, v}) (Var : Type w) :
     Translation (signature L Empty) (signature L Var) where
   onSort := id
@@ -243,8 +236,7 @@ def localOfGround (L : Language.{u, v}) (Var : Type w) :
     exact (Iff.of_eq (congrArg₂ (entailmentSystem L Var).Entails himage hq)).trans
       ((ofGround L Var).entails_iff (denote (s := .equation) '' T) (denote (s := .equation) q))
 
-/-- The local embedding of ground equations corresponds to `ofGround` under the isomorphisms of
-the two presentations: the square of embeddings commutes. -/
+/-- The local embedding of ground equations corresponds to `ofGround` under the isomorphisms of the two presentations: the square of embeddings commutes. -/
 theorem isomorphism_trans_ofGround_agrees (L : Language.{u, v}) (Var : Type w) :
     ((isomorphism L Empty).toConservativeTranslation.trans (ofGround L Var)).Agrees
       ((localOfGround L Var).toConservativeTranslation.trans

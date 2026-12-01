@@ -11,21 +11,12 @@ public import Mathlib.Data.Multiset.MapFold
 
 /-! # Semi-naive evaluation of function-free Horn programs
 
-This file formalizes evaluation the way bottom-up engines (e.g. Datalog engines) do it: rules are
-applied by *matching* body atoms against derived facts and *joining* the resulting partial
-substitutions, without grounding the program; and each round after the first uses *semi-naive*
-delta rules, which only consider rule instances with at least one body atom among the facts that
-were new in the previous round.
+This file formalizes evaluation the way bottom-up engines (e.g. Datalog engines) do it: rules are applied by *matching* body atoms against derived facts and *joining* the resulting partial substitutions, without grounding the program; and each round after the first uses *semi-naive* delta rules, which only consider rule instances with at least one body atom among the facts that were new in the previous round.
 
 ## Representation
 
-- A partial substitution (`Binding`) is a finite set of pairs `(x, c)`. Matching an atom against a
-  fact yields the pairs it requires (`atomPairs`); extending a binding succeeds iff the union is
-  functional. Because union is commutative, joining body atoms in any order gives the same result,
-  so the join is a fold over the body's multiset (`Multiset.foldr`, with a `LeftCommutative`
-  proof). At runtime this walks the body's underlying list.
-- Delta rules are order-free: for each body atom `b`, one version matches `b` against the new facts
-  `Δ` and every other body atom against all facts `S`.
+- A partial substitution (`Binding`) is a finite set of pairs `(x, c)`. Matching an atom against a fact yields the pairs it requires (`atomPairs`); extending a binding succeeds iff the union is functional. Because union is commutative, joining body atoms in any order gives the same result, so the join is a fold over the body's multiset (`Multiset.foldr`, with a `LeftCommutative` proof). At runtime this walks the body's underlying list.
+- Delta rules are order-free: for each body atom `b`, one version matches `b` against the new facts `Δ` and every other body atom against all facts `S`.
 
 ## Main definitions
 
@@ -34,14 +25,11 @@ were new in the previous round.
 
 ## Main statements
 
-- `Program.mem_instances` : for a safe rule, the join produces exactly the heads of the rule
-  instances whose body atoms are present.
-- `Program.union_deltaConsequences` : under the semi-naive invariant, one semi-naive round equals
-  one naive round.
+- `Program.mem_instances` : for a safe rule, the join produces exactly the heads of the rule instances whose body atoms are present.
+- `Program.union_deltaConsequences` : under the semi-naive invariant, one semi-naive round equals one naive round.
 - `Program.semiNaive_eq` : `n` semi-naive rounds equal `n + 1` rule-level naive rounds.
 - `Program.iterate_ruleStep` : rule-level naive rounds equal naive rounds of the grounded program.
-- `Program.semiNaive_eq_eval`, `Program.mem_semiNaive_iff` : with enough rounds, semi-naive
-  evaluation returns `P.eval X`, i.e. exactly the derivable facts.
+- `Program.semiNaive_eq_eval`, `Program.mem_semiNaive_iff` : with enough rounds, semi-naive evaluation returns `P.eval X`, i.e. exactly the derivable facts.
 -/
 
 @[expose] public section
@@ -331,8 +319,7 @@ def ruleStep (P : Program Pred Var Const) (S : Finset (GroundAtom Pred Const)) :
     Finset (GroundAtom Pred Const) :=
   S ∪ P.consequences S
 
-/-- Semi-naive delta rules: for each body atom `b`, match `b` against `Δ` and the rest against
-`S`. -/
+/-- Semi-naive delta rules: for each body atom `b`, match `b` against `Δ` and the rest against `S`. -/
 def deltaConsequences (P : Program Pred Var Const) (S Δ : Finset (GroundAtom Pred Const)) :
     Finset (GroundAtom Pred Const) :=
   P.rules.biUnion fun r => r.body.biUnion fun b => instances (fun b' => if b' = b then Δ else S) r
@@ -354,8 +341,7 @@ theorem mem_deltaConsequences (hP : P.Safe) {S Δ : Finset (GroundAtom Pred Cons
   exact exists_congr fun r => and_congr_right fun hr =>
     exists_congr fun b => and_congr_right fun _ => mem_instances (hP r hr)
 
-/-- **One semi-naive round equals one naive round**, given the semi-naive invariant: `S` contains
-`S_old` and every consequence of `S_old`, and `Δ = S \ S_old`. -/
+/-- **One semi-naive round equals one naive round**, given the semi-naive invariant: `S` contains `S_old` and every consequence of `S_old`, and `Δ = S \ S_old`. -/
 theorem union_deltaConsequences (hP : P.Safe) {S_old S : Finset (GroundAtom Pred Const)}
     (_hsub : S_old ⊆ S) (hcl : P.consequences S_old ⊆ S) :
     S ∪ P.deltaConsequences S (S \ S_old) = P.ruleStep S := by
@@ -383,8 +369,7 @@ theorem union_deltaConsequences (hP : P.Safe) {S_old S : Finset (GroundAtom Pred
           exact Finset.mem_sdiff.2 ⟨hbody b' hb', hbS⟩
         · exact hbody b' hb'
 
-/-- Semi-naive rounds: stop when `Δ` is empty; otherwise add the new delta consequences and make
-them the next `Δ`. -/
+/-- Semi-naive rounds: stop when `Δ` is empty; otherwise add the new delta consequences and make them the next `Δ`. -/
 def semiNaiveLoop (P : Program Pred Var Const) :
     ℕ → Finset (GroundAtom Pred Const) → Finset (GroundAtom Pred Const) →
       Finset (GroundAtom Pred Const)
@@ -393,8 +378,7 @@ def semiNaiveLoop (P : Program Pred Var Const) :
     if Δ = ∅ then S
     else P.semiNaiveLoop n (S ∪ (P.deltaConsequences S Δ \ S)) (P.deltaConsequences S Δ \ S)
 
-/-- Semi-naive evaluation: one naive round (which also fires rules with empty bodies), then up to
-`n` semi-naive rounds. -/
+/-- Semi-naive evaluation: one naive round (which also fires rules with empty bodies), then up to `n` semi-naive rounds. -/
 def semiNaive (P : Program Pred Var Const) (X : Finset (GroundAtom Pred Const)) (n : ℕ) :
     Finset (GroundAtom Pred Const) :=
   P.semiNaiveLoop n (P.ruleStep X) (P.ruleStep X \ X)
@@ -470,8 +454,7 @@ theorem iterate_ruleStep (hP : P.Safe) (X : Finset (GroundAtom Pred Const)) (n :
     exact args_mem_domain hP ((ground_derives_iff hP X g).1
       ((P.ground (P.domain X)).derives_of_mem_iter n hg))
 
-/-- **Semi-naive evaluation computes `P.eval X`** once it has enough rounds. Since it stops as soon
-as `Δ` is empty, a larger bound costs nothing. -/
+/-- **Semi-naive evaluation computes `P.eval X`** once it has enough rounds. Since it stops as soon as `Δ` is empty, a larger bound costs nothing. -/
 theorem semiNaive_eq_eval (hP : P.Safe) (X : Finset (GroundAtom Pred Const)) {n : ℕ}
     (hn : (P.ground (P.domain X)).heads.card ≤ n) : P.semiNaive X n = P.eval X := by
   rw [semiNaive_eq hP, iterate_ruleStep hP, eval, FinProgram.naiveEval]

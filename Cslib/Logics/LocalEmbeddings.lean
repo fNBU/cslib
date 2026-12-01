@@ -14,13 +14,9 @@ public import Cslib.Logics.Propositional.Horn.Consequence
 
 /-! # The logics as syntactic logics, and which arrows are local
 
-Each logic of `Cslib/Logics` is to be presented as a `SyntacticLogic`, and each embedding either
-restated as a `LocalEmbedding` or shown not to be one. Propositional Horn programs are presented
-in full, as a check that the definitions are usable. The other presentations, the local
-embeddings and the non-existence statements are stated with `sorry`.
+Each logic of `Cslib/Logics` is to be presented as a `SyntacticLogic`, and each embedding either restated as a `LocalEmbedding` or shown not to be one. Propositional Horn programs are presented in full, as a check that the definitions are usable. The other presentations, the local embeddings and the non-existence statements are stated with `sorry`.
 
-A `SyntacticLogic` says which sets of sentences are its theories. Finite propositional Horn and
-propositional Horn have the same syntax and entailment and differ in that field.
+A `SyntacticLogic` says which sets of sentences are its theories. Finite propositional Horn and propositional Horn have the same syntax and entailment and differ in that field.
 
 ## Expected classification of the arrows
 
@@ -31,25 +27,18 @@ Local (each constructor has a template):
 - ground equations → equational theories (`Equational.localOfGround`, proved)
 - equational theories → Horn with equality (`HornEquality.localOfEquational`)
 - Horn with function symbols → Horn with equality (`HornEquality.localOfFirstOrderHorn`)
-- Horn with equality → first-order logic (`FirstOrderLogic.localOfHornEquality`), provided
-  first-order theories are sets of formulas whose free variables are read as universally quantified;
-  with sentences only, the closure of a rule depends on which variables occur in it
-- constrained Horn clauses → first-order logic modulo theories (`Modulo.localOfConstrainedHorn`),
-  with the same proviso
+- Horn with equality → first-order logic (`FirstOrderLogic.localOfHornEquality`), provided first-order theories are sets of formulas whose free variables are read as universally quantified; with sentences only, the closure of a rule depends on which variables occur in it
+- constrained Horn clauses → first-order logic modulo theories (`Modulo.localOfConstrainedHorn`), with the same proviso
 - first-order logic → first-order logic modulo theories (`Modulo.localOfFirstOrder`)
 - first-order logic → higher-order logic (`HigherOrder.localOfFirstOrder`)
 
 Not local:
-- function-free Horn → propositional Horn by grounding: one rule becomes all its instances
-  (`Horn.isEmpty_localEmbedding_functionFree`)
+- function-free Horn → propositional Horn by grounding: one rule becomes all its instances (`Horn.isEmpty_localEmbedding_functionFree`)
 
 Expected separations:
-- Horn with equality → Horn with function symbols: equality needs congruence axioms for every
-  symbol (`FirstOrderHorn.isEmpty_localEmbedding_hornEquality`)
-- first-order logic → Horn with function symbols: no template for negation or disjunction
-  (`FirstOrderHorn.isEmpty_localEmbedding_firstOrder`)
-- higher-order logic → first-order logic: first-order logic is compact, higher-order logic with
-  standard semantics is not (`FirstOrderLogic.isEmpty_localEmbedding_higherOrder`)
+- Horn with equality → Horn with function symbols: equality needs congruence axioms for every symbol (`FirstOrderHorn.isEmpty_localEmbedding_hornEquality`)
+- first-order logic → Horn with function symbols: no template for negation or disjunction (`FirstOrderHorn.isEmpty_localEmbedding_firstOrder`)
+- higher-order logic → first-order logic: first-order logic is compact, higher-order logic with standard semantics is not (`FirstOrderLogic.isEmpty_localEmbedding_higherOrder`)
 -/
 
 @[expose] public section
@@ -71,16 +60,14 @@ inductive PhraseSort where
   /-- Clauses. -/
   | clause
 
-/-- The constructors: one atom for each element of `Atom`, and for each `n` the clause with a
-head and `n` body atoms. -/
+/-- The constructors: one atom for each element of `Atom`, and for each `n` the clause with a head and `n` body atoms. -/
 inductive Constructor (Atom : Type u) where
   /-- The atom `a`. -/
   | atom (a : Atom)
   /-- The clause `head :- body₁, …, bodyₙ`. -/
   | clause (n : ℕ)
 
-/-- The syntax of propositional Horn programs over `Atom`. The positions of a clause are the head
-(`none`) and the body atoms (`some j`). -/
+/-- The syntax of propositional Horn programs over `Atom`. The positions of a clause are the head (`none`) and the body atoms (`some j`). -/
 def signature (Atom : Type u) : Signature where
   Sorts := PhraseSort
   Constructor := Constructor Atom
@@ -105,8 +92,7 @@ def denote {Atom : Type u} [DecidableEq Atom] {s : PhraseSort} (φ : Closed (sig
       | .atom a => fun _ => a
       | .clause _ => fun args => ⟨Finset.univ.image fun j => args (some j), args none⟩) φ
 
-/-- Propositional Horn programs as a syntactic logic: sentences are clauses, queries are atoms,
-and entailment is that of `Horn.entailmentSystem` on the denoted program. -/
+/-- Propositional Horn programs as a syntactic logic: sentences are clauses, queries are atoms, and entailment is that of `Horn.entailmentSystem` on the denoted program. -/
 def syntacticLogic (Atom : Type u) [DecidableEq Atom] : SyntacticLogic where
   signature := signature Atom
   sentence := .clause
@@ -114,8 +100,7 @@ def syntacticLogic (Atom : Type u) [DecidableEq Atom] : SyntacticLogic where
   IsTheory _ := True
   Entails T q := (entailmentSystem Atom).Entails ⟨denote '' T⟩ (denote q)
 
-/-- Finite propositional Horn programs: the same syntax and entailment, with only the finite sets
-of clauses as theories. -/
+/-- Finite propositional Horn programs: the same syntax and entailment, with only the finite sets of clauses as theories. -/
 def finSyntacticLogic (Atom : Type u) [DecidableEq Atom] : SyntacticLogic where
   signature := signature Atom
   sentence := .clause
@@ -139,42 +124,33 @@ end Horn
 
 Each docstring lists the intended sorts and constructors. -/
 
-/-- Function-free Horn programs. Sorts: term, atom, rule. Constructors: a variable, a constant, a
-predicate applied to `n` terms, a rule with a head and `n` body atoms. Input facts are rules with
-no body. Theories are the finite sets of rules. -/
+/-- Function-free Horn programs. Sorts: term, atom, rule. Constructors: a variable, a constant, a predicate applied to `n` terms, a rule with a head and `n` body atoms. Input facts are rules with no body. Theories are the finite sets of rules. -/
 def FunctionFreeHorn.syntacticLogic (Pred Var Const : Type u) : SyntacticLogic.{0, u} :=
   sorry
 
-/-- Horn programs with function symbols over `L`. As `FunctionFreeHorn.syntacticLogic`, with a term
-constructor for each function symbol; every set of rules is a theory. -/
+/-- Horn programs with function symbols over `L`. As `FunctionFreeHorn.syntacticLogic`, with a term constructor for each function symbol; every set of rules is a theory. -/
 def FirstOrderHorn.syntacticLogic (L : Language.{u, u}) (Var : Type u) : SyntacticLogic.{0, u} :=
   sorry
 
-/-- Horn clauses with equality over `L`. As `FirstOrderHorn.syntacticLogic`, with an atom
-constructor for an equation between two terms. -/
+/-- Horn clauses with equality over `L`. As `FirstOrderHorn.syntacticLogic`, with an atom constructor for an equation between two terms. -/
 def HornEquality.syntacticLogic (L : Language.{u, u}) (Var : Type u) : SyntacticLogic.{0, u} :=
   sorry
 
-/-- Constrained Horn clauses over the background language `L`. Sorts: term, atom, formula of `L`,
-clause. -/
+/-- Constrained Horn clauses over the background language `L`. Sorts: term, atom, formula of `L`, clause. -/
 def ConstrainedHorn.syntacticLogic (L : Language.{u, u}) (Pred Var : Type u) :
     SyntacticLogic.{0, u} :=
   sorry
 
-/-- First-order logic with equality over `L`. Sorts: term, formula. Constructors: variables,
-function symbols, relation symbols, equality, `⊥`, implication, and a quantifier for each variable
-name. A theory is a set of formulas whose free variables are read as universally quantified. -/
+/-- First-order logic with equality over `L`. Sorts: term, formula. Constructors: variables, function symbols, relation symbols, equality, `⊥`, implication, and a quantifier for each variable name. A theory is a set of formulas whose free variables are read as universally quantified. -/
 def FirstOrderLogic.syntacticLogic (L : Language.{u, u}) (Var : Type u) : SyntacticLogic.{0, u} :=
   sorry
 
-/-- First-order logic modulo theories. The syntax of `FirstOrderLogic.syntacticLogic` over
-`L.sum L'`; the symbols of `L` have a fixed meaning. -/
+/-- First-order logic modulo theories. The syntax of `FirstOrderLogic.syntacticLogic` over `L.sum L'`; the symbols of `L` have a fixed meaning. -/
 def Modulo.syntacticLogic (L : Language.{v, w}) (L' : Language.{x, u}) (Var : Type u) :
     SyntacticLogic.{0, max u v w x} :=
   sorry
 
-/-- Higher-order logic over the constants `C`. Sorts: one for each simple type. Constructors:
-those of `HigherOrder.Term`. -/
+/-- Higher-order logic over the constants `C`. Sorts: one for each simple type. Constructors: those of `HigherOrder.Term`. -/
 def HigherOrder.syntacticLogic (C : HigherOrder.Ty → Type u) : SyntacticLogic.{0, u} :=
   sorry
 
@@ -200,8 +176,7 @@ def ConstrainedHorn.localOfFunctionFree (Pred Var Const : Type u) :
       (ConstrainedHorn.syntacticLogic (FunctionFreeHorn.language Pred Const) Pred Var) :=
   sorry
 
-/-- An equation becomes a rule with no body. Sentences and queries of equational logic have the
-same sort, so this needs the queries of Horn clauses with equality to be rules with no body. -/
+/-- An equation becomes a rule with no body. Sentences and queries of equational logic have the same sort, so this needs the queries of Horn clauses with equality to be rules with no body. -/
 def HornEquality.localOfEquational (L : Language.{u, u}) (Var : Type u) :
     LocalEmbedding (Equational.syntacticLogic L Var) (HornEquality.syntacticLogic L Var) :=
   sorry
@@ -236,19 +211,16 @@ def HigherOrder.localOfFirstOrder (L : Language.{u, u}) (Var : Type u) :
 
 /-! ### Expected non-existence
 
-Each statement needs hypotheses saying that the languages have enough symbols; they are given in
-the docstrings and are not yet part of the statements. -/
+Each statement needs hypotheses saying that the languages have enough symbols; they are given in the docstrings and are not yet part of the statements. -/
 
-/-- Grounding is not local: with two constants and a variable, the fact `p(x)` entails `p(c)` for
-both constants, and no single propositional clause does that for two distinct query atoms. -/
+/-- Grounding is not local: with two constants and a variable, the fact `p(x)` entails `p(c)` for both constants, and no single propositional clause does that for two distinct query atoms. -/
 theorem Horn.isEmpty_localEmbedding_functionFree (Pred Var Const Atom : Type u) [DecidableEq Atom]
     [Nonempty Pred] [Nonempty Var] [Nontrivial Const] :
     IsEmpty (LocalEmbedding (FunctionFreeHorn.syntacticLogic Pred Var Const)
       (Horn.syntacticLogic Atom)) := by
   sorry
 
-/-- Equality is not locally eliminable from Horn clauses. Needs a relation symbol and two closed
-terms. -/
+/-- Equality is not locally eliminable from Horn clauses. Needs a relation symbol and two closed terms. -/
 theorem FirstOrderHorn.isEmpty_localEmbedding_hornEquality (L : Language.{u, u}) (Var : Type u) :
     IsEmpty (LocalEmbedding (HornEquality.syntacticLogic L Var)
       (FirstOrderHorn.syntacticLogic L Var)) := by
@@ -260,8 +232,7 @@ theorem FirstOrderHorn.isEmpty_localEmbedding_firstOrder (L : Language.{u, u}) (
       (FirstOrderHorn.syntacticLogic L Var)) := by
   sorry
 
-/-- Higher-order logic with standard semantics is not compact, and first-order logic is. Needs
-constants for zero and successor. -/
+/-- Higher-order logic with standard semantics is not compact, and first-order logic is. Needs constants for zero and successor. -/
 theorem FirstOrderLogic.isEmpty_localEmbedding_higherOrder (L : Language.{u, u}) (Var : Type u)
     (C : HigherOrder.Ty → Type u) :
     IsEmpty (LocalEmbedding (HigherOrder.syntacticLogic C)

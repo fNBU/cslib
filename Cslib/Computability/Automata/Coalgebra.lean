@@ -14,12 +14,7 @@ public import Mathlib.Computability.MyhillNerode
 
 /-! # Deterministic automata as coalgebras
 
-A deterministic automaton over alphabet `α` with state set `X` is a coalgebra
-`X → Prop × (α → X)` of the endofunctor `F X = Prop × (α → X)` on `Type`: each state says whether
-it accepts and where each letter leads. Languages over `α` form the final `F`-coalgebra: a
-language `L` accepts iff `[] ∈ L`, and letter `a` leads to the left quotient of `L` by `[a]`
-(the Brzozowski derivative). The unique coalgebra morphism into it sends a state to the language
-it accepts.
+A deterministic automaton over alphabet `α` with state set `X` is a coalgebra `X → Prop × (α → X)` of the endofunctor `F X = Prop × (α → X)` on `Type`: each state says whether it accepts and where each letter leads. Languages over `α` form the final `F`-coalgebra: a language `L` accepts iff `[] ∈ L`, and letter `a` leads to the left quotient of `L` by `[a]` (the Brzozowski derivative). The unique coalgebra morphism into it sends a state to the language it accepts.
 
 ## Main definitions
 

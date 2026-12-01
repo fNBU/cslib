@@ -14,6 +14,8 @@ weak.linter.checkInitImports = false
 weak.linter.allScriptsDocumented = false
 # this is currently not extensible for unicode not used in Mathlib
 weak.linter.unicodeLinter = false
+# Lines are wrapped at 120 to 128 columns in code and not wrapped in comments.
+weak.linter.style.longLine = false
 
 [[require]]
 name = "mathlib"

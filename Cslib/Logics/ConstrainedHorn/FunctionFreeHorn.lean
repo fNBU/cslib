@@ -12,11 +12,9 @@ public import Cslib.Logics.FunctionFreeHorn.FirstOrder
 
 /-! # Function-free Horn programs embed in constrained Horn clauses
 
-The background structure is the set of constants, each constant symbol denoting itself. Rules
-become clauses with the constraint `⊤`, and input facts become clauses with an empty body.
+The background structure is the set of constants, each constant symbol denoting itself. Rules become clauses with the constraint `⊤`, and input facts become clauses with an empty body.
 
-`Const` must be nonempty: with variables and no constants there are no assignments, so a clause
-for an input fact with no arguments constrains nothing.
+`Const` must be nonempty: with variables and no constants there are no assignments, so a clause for an input fact with no arguments constrains nothing.
 -/
 
 @[expose] public section
@@ -29,8 +27,7 @@ universe u
 
 variable {Pred Var Const : Type u}
 
-/-- The constants as a structure for `language Pred Const`: each constant denotes itself. No
-relation holds; constrained Horn clauses read only the terms. -/
+/-- The constants as a structure for `language Pred Const`: each constant denotes itself. No relation holds; constrained Horn clauses read only the terms. -/
 @[instance_reducible]
 def constantsStructure (Pred Const : Type u) : (language Pred Const).Structure Const where
   funMap := fun {n} => match n with
@@ -78,8 +75,7 @@ private theorem ground_eval {α : Type*} (v : α → Const) (g : GroundAtom Pred
   refine Prod.ext rfl ?_
   exact (List.map_congr_left fun c _ => realize_constTerm v c).trans (List.map_id _)
 
-/-- Function-free Horn logic embeds in constrained Horn clauses over the structure of
-constants. -/
+/-- Function-free Horn logic embeds in constrained Horn clauses over the structure of constants. -/
 noncomputable def toConstrainedHorn (Pred Var Const : Type u) [DecidableEq Var]
     [DecidableEq Const] [Nonempty Const] :
     (entailmentSystem Pred Var Const).ConservativeTranslation

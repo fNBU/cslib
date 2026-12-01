@@ -11,8 +11,7 @@ public import Mathlib.ModelTheory.Satisfiability
 
 /-! # First-order logic as a consequence system
 
-Theories are sets of sentences of a first-order language, queries are sentences, and entailment
-is truth in every model of the theory (`FirstOrder.Language.Theory.ModelsBoundedFormula`).
+Theories are sets of sentences of a first-order language, queries are sentences, and entailment is truth in every model of the theory (`FirstOrder.Language.Theory.ModelsBoundedFormula`).
 -/
 
 @[expose] public section
@@ -23,8 +22,7 @@ open FirstOrder
 
 universe u v
 
-/-- First-order logic over the language `L`: a theory entails a sentence if the sentence is true
-in every model of the theory. -/
+/-- First-order logic over the language `L`: a theory entails a sentence if the sentence is true in every model of the theory. -/
 def firstOrderEntailmentSystem (L : Language.{u, v}) : EntailmentSystem where
   Theory := L.Theory
   Query := L.Sentence

@@ -11,8 +11,7 @@ public import Cslib.Logics.HornEquality.Basic
 
 /-! # Horn programs with function symbols embed in Horn clauses with equality
 
-A program without equality is a set of rules that use only relation atoms. A ground query becomes
-the same atom, read with variables that do not occur.
+A program without equality is a set of rules that use only relation atoms. A ground query becomes the same atom, read with variables that do not occur.
 -/
 
 @[expose] public section

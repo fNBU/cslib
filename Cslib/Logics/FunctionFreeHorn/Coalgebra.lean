@@ -11,11 +11,7 @@ public import Cslib.Logics.Propositional.Horn.Coalgebra
 
 /-! # Function-free Horn programs as coalgebras, by grounding
 
-A function-free Horn program `P` with input facts `X` determines a propositional definite Horn
-program on ground atoms, `P.groundAll X`: one clause `⊤ → g` per fact `g ∈ X`, and one clause per
-rule instance under every substitution `Var → Const`. Its coalgebra of `hornFunctor`, on carrier
-`GroundAtom Pred Const`, has derivability equal to `P.Derives X`. No safety condition is needed:
-the substitutions range over all of `Const`, not over an active domain.
+A function-free Horn program `P` with input facts `X` determines a propositional definite Horn program on ground atoms, `P.groundAll X`: one clause `⊤ → g` per fact `g ∈ X`, and one clause per rule instance under every substitution `Var → Const`. Its coalgebra of `hornFunctor`, on carrier `GroundAtom Pred Const`, has derivability equal to `P.Derives X`. No safety condition is needed: the substitutions range over all of `Const`, not over an active domain.
 
 ## Main definitions
 
@@ -23,10 +19,8 @@ the substitutions range over all of `Const`, not over an active domain.
 
 ## Main statements
 
-- `Program.groundAll_derives_iff` : propositional derivability in `P.groundAll X` from no
-  hypotheses is `P.Derives X`.
-- `Program.derivable_toCoalgebra_groundAll_iff` : derivability in the coalgebra of
-  `P.groundAll X` is `P.Derives X`.
+- `Program.groundAll_derives_iff` : propositional derivability in `P.groundAll X` from no hypotheses is `P.Derives X`.
+- `Program.derivable_toCoalgebra_groundAll_iff` : derivability in the coalgebra of `P.groundAll X` is `P.Derives X`.
 -/
 
 @[expose] public section
@@ -39,8 +33,7 @@ variable {Pred Var Const : Type*} [DecidableEq Pred] [DecidableEq Const]
 
 namespace Program
 
-/-- The propositional program on ground atoms: a fact clause for each `g ∈ X` and the instance of
-each rule under each substitution. -/
+/-- The propositional program on ground atoms: a fact clause for each `g ∈ X` and the instance of each rule under each substitution. -/
 def groundAll (P : Program Pred Var Const) (X : Finset (GroundAtom Pred Const)) :
     Horn.Program (GroundAtom Pred Const) where
   clauses := {c | (c.body = ∅ ∧ c.head ∈ X) ∨

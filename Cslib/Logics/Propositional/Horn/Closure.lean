@@ -12,8 +12,7 @@ public import Mathlib.Data.Set.Lattice.Bounded
 
 /-! # Propositional definite Horn programs and closure operators
 
-A definite Horn clause `b₁ ∧ … ∧ bₙ → h` is a finite body and a head atom. An interpretation is the
-set of atoms that are true. A program is a set of clauses.
+A definite Horn clause `b₁ ∧ … ∧ bₙ → h` is a finite body and a head atom. An interpretation is the set of atoms that are true. A program is a set of clauses.
 
 ## Main definitions
 
@@ -27,12 +26,9 @@ set of atoms that are true. A program is a set of clauses.
 ## Main statements
 
 - `Program.sInter_mem_models` : models of a program are closed under arbitrary intersection.
-- `Program.closure_eq_setOf_derives` : the closure of `X` is the set of atoms derivable from `X`;
-  for `X = ∅` this is the least model.
-- `exists_program_iff` : over a finite set of atoms, a family of interpretations is the model set
-  of some program iff it is closed under arbitrary intersection (McKinsey 1943; Horn 1951).
-- `exists_program_closure_eq` : over a finite set of atoms, every closure operator on
-  `Set Atom` is the closure operator of some program.
+- `Program.closure_eq_setOf_derives` : the closure of `X` is the set of atoms derivable from `X`; for `X = ∅` this is the least model.
+- `exists_program_iff` : over a finite set of atoms, a family of interpretations is the model set of some program iff it is closed under arbitrary intersection (McKinsey 1943; Horn 1951).
+- `exists_program_closure_eq` : over a finite set of atoms, every closure operator on `Set Atom` is the closure operator of some program.
 -/
 
 @[expose] public section
@@ -130,9 +126,7 @@ theorem models_theoryOf [Finite Atom] {F : Set (Set Atom)} (hF : ∀ G ⊆ F, �
     exact hI c hc (by simp [c])
   exact (Set.Subset.antisymm hCI hIC) ▸ hCF
 
-/-- **Horn-definability (McKinsey 1943; Horn 1951)**, propositional, finitely many atoms:
-a family of interpretations is the model set of a definite Horn program iff it is closed under
-arbitrary intersection. -/
+/-- **Horn-definability (McKinsey 1943; Horn 1951)**, propositional, finitely many atoms: a family of interpretations is the model set of a definite Horn program iff it is closed under arbitrary intersection. -/
 theorem exists_program_iff [Finite Atom] (F : Set (Set Atom)) :
     (∃ P : Program Atom, P.models = F) ↔ ∀ G ⊆ F, ⋂₀ G ∈ F := by
   constructor
@@ -140,8 +134,7 @@ theorem exists_program_iff [Finite Atom] (F : Set (Set Atom)) :
     exact P.sInter_mem_models hG
   · exact fun hF => ⟨theoryOf F, models_theoryOf hF⟩
 
-/-- Over finitely many atoms, every closure operator on `Set Atom` is the closure operator of a
-definite Horn program. -/
+/-- Over finitely many atoms, every closure operator on `Set Atom` is the closure operator of a definite Horn program. -/
 theorem exists_program_closure_eq [Finite Atom] (c : ClosureOperator (Set Atom)) :
     ∃ P : Program Atom, P.closure = c := by
   let F : Set (Set Atom) := {I | c.IsClosed I}

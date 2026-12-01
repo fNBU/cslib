@@ -12,38 +12,26 @@ public import Mathlib.Data.Set.Finite.Basic
 
 /-! # Local embeddings between logics
 
-An embedding of consequence systems may translate a theory by any function, so it can look at the
-whole theory. A *local* embedding translates syntax constructor by constructor: each constructor
-of the source becomes a fixed phrase of the target with one hole per argument, and a theory is
-translated one sentence at a time. This is macro-expressibility in the sense of Felleisen, "On the
-expressive power of programming languages" (1991), with entailment in place of termination.
+An embedding of consequence systems may translate a theory by any function, so it can look at the whole theory. A *local* embedding translates syntax constructor by constructor: each constructor of the source becomes a fixed phrase of the target with one hole per argument, and a theory is translated one sentence at a time. This is macro-expressibility in the sense of Felleisen, "On the expressive power of programming languages" (1991), with entailment in place of termination.
 
 ## Main definitions
 
-- `Translation` : a map on sorts and a template for each constructor; `Translation.apply`,
-  `Translation.id`, `Translation.comp`.
-- `SyntacticLogic` : a signature, a sort of sentences, a sort of queries, which sets of sentences
-  are theories, and entailment.
-- `LocalEmbedding` : a translation that preserves and reflects entailment; `LocalEmbedding.refl`,
-  `LocalEmbedding.trans`.
+- `Translation` : a map on sorts and a template for each constructor; `Translation.apply`, `Translation.id`, `Translation.comp`.
+- `SyntacticLogic` : a signature, a sort of sentences, a sort of queries, which sets of sentences are theories, and entailment.
+- `LocalEmbedding` : a translation that preserves and reflects entailment; `LocalEmbedding.refl`, `LocalEmbedding.trans`.
 - `SyntacticLogic.Indistinguishable` : phrases that no context separates.
-- `SyntacticLogic.Monotone`, `SyntacticLogic.Compact` : properties that transfer backwards along
-  local embeddings.
+- `SyntacticLogic.Monotone`, `SyntacticLogic.Compact` : properties that transfer backwards along local embeddings.
 
 ## Main statements
 
 - `Translation.fold_apply` : translation commutes with evaluation in algebras.
 - `Translation.comp_apply` : translating along a composition is translating twice.
-- `LocalEmbedding.indistinguishable_of_retraction` : if the constructors that `B` adds to `A` can
-  be eliminated by a local embedding back into `A`, then phrases of `A` that no context of `A`
-  separates are not separated by any context of `B`. The contrapositive proves that a constructor
-  is not locally expressible.
+- `LocalEmbedding.indistinguishable_of_retraction` : if the constructors that `B` adds to `A` can be eliminated by a local embedding back into `A`, then phrases of `A` that no context of `A` separates are not separated by any context of `B`. The contrapositive proves that a constructor is not locally expressible.
 - `LocalEmbedding.monotone`, `LocalEmbedding.compact`.
 
 ## Design holes
 
-- `Translation.Uniform` : a translation should treat the constructors that differ only in a symbol
-  (a predicate symbol, a variable name) alike. The definition is not designed.
+- `Translation.Uniform` : a translation should treat the constructors that differ only in a symbol (a predicate symbol, a variable name) alike. The definition is not designed.
 -/
 
 @[expose] public section
@@ -52,8 +40,7 @@ namespace Cslib.Logic
 
 universe u v w w' x y x' y'
 
-/-- A translation of syntax: a map on sorts, and for each constructor of `A` a template, which is
-a phrase of `B` whose holes are argument positions of the constructor of the matching sort. -/
+/-- A translation of syntax: a map on sorts, and for each constructor of `A` a template, which is a phrase of `B` whose holes are argument positions of the constructor of the matching sort. -/
 structure Translation (A : Signature.{u, v}) (B : Signature.{w, w'}) where
   /-- The sort of the translation of a phrase of each sort. -/
   onSort : A.Sorts → B.Sorts
@@ -65,8 +52,7 @@ namespace Translation
 
 variable {A : Signature.{u, v}} {B : Signature.{w, w'}}
 
-/-- Translate a closed phrase: replace each constructor by its template and fill the holes with
-the translations of the arguments. -/
+/-- Translate a closed phrase: replace each constructor by its template and fill the holes with the translations of the arguments. -/
 def apply (τ : Translation A B) : {s : A.Sorts} → Closed A s → Closed B (τ.onSort s)
   | _, .hole h => h.elim
   | _, .con c args => (τ.template c).bind fun _ i => (τ.apply (args i.1)).castSort i.2
@@ -78,15 +64,12 @@ theorem apply_con (τ : Translation A B) (c : A.Constructor)
       (τ.template c).bind fun _ i => (τ.apply (args i.1)).castSort i.2 := by
   rw [apply]
 
-/-- Translate a closed phrase of sort `s` and read the result at the sort `t` that `s` is
-translated to. -/
+/-- Translate a closed phrase of sort `s` and read the result at the sort `t` that `s` is translated to. -/
 def applyCast (τ : Translation A B) {s : A.Sorts} {t : B.Sorts} (h : τ.onSort s = t)
     (φ : Closed A s) : Closed B t :=
   (τ.apply φ).castSort h
 
-/-- Translation commutes with evaluation: if a map `h` between the carriers of an algebra of `A`
-and an algebra of `B` sends each operation of `A` to the evaluation of its template, then
-evaluating the translation of a phrase is `h` of evaluating the phrase. -/
+/-- Translation commutes with evaluation: if a map `h` between the carriers of an algebra of `A` and an algebra of `B` sends each operation of `A` to the evaluation of its template, then evaluating the translation of a phrase is `h` of evaluating the phrase. -/
 theorem fold_apply (τ : Translation A B) {X : A.Sorts → Sort x} {Y : B.Sorts → Sort y}
     (algA : ∀ c : A.Constructor, (∀ p : A.Position c, X (A.argSort c p)) → X (A.result c))
     (algB : ∀ c : B.Constructor, (∀ p : B.Position c, Y (B.argSort c p)) → Y (B.result c))
@@ -102,8 +85,7 @@ theorem fold_apply (τ : Translation A B) {X : A.Sorts → Sort x} {Y : B.Sorts 
     funext t i
     rw [Phrase.foldWith_castSort, ← Phrase.fold, ih]
 
-/-- Translate a phrase with holes. A hole of sort `s'` becomes a hole of every sort that `s'` is
-translated to. -/
+/-- Translate a phrase with holes. A hole of sort `s'` becomes a hole of every sort that `s'` is translated to. -/
 def applyOpen (τ : Translation A B) {H : A.Sorts → Type x} : {s : A.Sorts} → Phrase A H s →
     Phrase B (fun t => {h : Σ s', H s' // τ.onSort h.1 = t}) (τ.onSort s)
   | _, .hole h => .hole ⟨⟨_, h⟩, rfl⟩
@@ -153,8 +135,7 @@ theorem applyCast_id {s : A.Sorts} (h : (Translation.id A).onSort s = s) (φ : C
   rw [applyCast, id_apply]
   exact Phrase.castSort_rfl φ
 
-/-- Composition of translations: the template of a constructor is the translation of its
-template. -/
+/-- Composition of translations: the template of a constructor is the translation of its template. -/
 def comp {C : Signature.{x, y}} (τ : Translation A B) (ρ : Translation B C) : Translation A C where
   onSort s := ρ.onSort (τ.onSort s)
   template c := (ρ.applyOpen (τ.template c)).mapHoles fun _ h =>
@@ -187,9 +168,7 @@ def Uniform (_τ : Translation A B) : Prop :=
 
 end Translation
 
-/-- A logic presented by its syntax: closed phrases of one sort are the sentences, closed phrases
-of another are the queries, and a theory is a set of sentences that the logic admits (for example
-every set, or every finite set). -/
+/-- A logic presented by its syntax: closed phrases of one sort are the sentences, closed phrases of another are the queries, and a theory is a set of sentences that the logic admits (for example every set, or every finite set). -/
 structure SyntacticLogic where
   /-- The syntax. -/
   signature : Signature.{u, v}
@@ -199,8 +178,7 @@ structure SyntacticLogic where
   query : signature.Sorts
   /-- The sets of sentences that are theories of the logic. -/
   IsTheory : Set (Closed signature sentence) → Prop
-  /-- `Entails T q`: the set of sentences `T` entails the query `q`. It is read only when `T` is
-  a theory. -/
+  /-- `Entails T q`: the set of sentences `T` entails the query `q`. It is read only when `T` is a theory. -/
   Entails : Set (Closed signature sentence) → Closed signature query → Prop
 
 namespace SyntacticLogic
@@ -221,8 +199,7 @@ def Compact (A : SyntacticLogic.{u, v}) : Prop :=
 
 end SyntacticLogic
 
-/-- No context of `A` separates `φ` from `ψ`: exchanging them inside a sentence of a theory, or
-inside a query, never changes whether the theory entails the query. -/
+/-- No context of `A` separates `φ` from `ψ`: exchanging them inside a sentence of a theory, or inside a query, never changes whether the theory entails the query. -/
 def SyntacticLogic.Indistinguishable (A : SyntacticLogic.{u, v}) {s : A.signature.Sorts}
     (φ ψ : Closed A.signature s) : Prop :=
   (∀ (C : Context A.signature s A.sentence) T q,
@@ -231,9 +208,7 @@ def SyntacticLogic.Indistinguishable (A : SyntacticLogic.{u, v}) {s : A.signatur
     ∀ (D : Context A.signature s A.query) T, A.IsTheory T →
       (A.Entails T (D.fill φ) ↔ A.Entails T (D.fill ψ))
 
-/-- A local embedding: a translation of syntax that sends sentences to sentences and queries to
-queries and theories to theories, such that a theory entails a query exactly when the
-sentence-by-sentence translation of the theory entails the translation of the query. -/
+/-- A local embedding: a translation of syntax that sends sentences to sentences and queries to queries and theories to theories, such that a theory entails a query exactly when the sentence-by-sentence translation of the theory entails the translation of the query. -/
 structure LocalEmbedding (A : SyntacticLogic.{u, v}) (B : SyntacticLogic.{w, w'}) where
   /-- The translation of syntax. -/
   translation : Translation A.signature B.signature
@@ -318,8 +293,7 @@ theorem monotone (e : LocalEmbedding A B) (h : B.Monotone) : A.Monotone := by
     (h _ _ _ (e.isTheory_image T hT) (e.isTheory_image T' hT') (Set.image_mono hsub)
       ((e.entails_iff T q hT).2 hE))
 
-/-- Compactness transfers backwards along a local embedding, when every finite part of a theory
-of `A` is a theory of `A`. -/
+/-- Compactness transfers backwards along a local embedding, when every finite part of a theory of `A` is a theory of `A`. -/
 theorem compact (e : LocalEmbedding A B)
     (hA : ∀ T F, A.IsTheory T → F ⊆ T → F.Finite → A.IsTheory F) (h : B.Compact) :
     A.Compact := by
@@ -334,8 +308,7 @@ theorem compact (e : LocalEmbedding A B)
   exact ⟨F', hF'sub, hF'fin, hA T F' hT hF'sub hF'fin,
     (e.entails_iff F' q (hA T F' hT hF'sub hF'fin)).1 hF'E⟩
 
-/-- Translating a context of the image of `ι` along a left inverse `ρ` of `ι` gives a context
-whose filling by `φ` is the translation of the filling by the translation of `φ`. -/
+/-- Translating a context of the image of `ι` along a left inverse `ρ` of `ι` gives a context whose filling by `φ` is the translation of the filling by the translation of `φ`. -/
 theorem exists_context_translate {A B : Signature.{u, v}} (ι : Translation A B)
     (ρ : Translation B A) (hsort : ∀ s, ρ.onSort (ι.onSort s) = s)
     (hretract : ∀ (s : A.Sorts) (φ : Closed A s),
@@ -358,9 +331,7 @@ theorem exists_context_translate {A B : Signature.{u, v}} (ι : Translation A B)
     exact hretract s φ
   exact e _ _
 
-/-- If `ρ` eliminates what `B` adds to `A` (it is a local embedding of `B` in `A` that undoes the
-local embedding `ι` of `A` in `B`), then phrases of `A` that no context of `A` separates are not
-separated by any context of `B`. -/
+/-- If `ρ` eliminates what `B` adds to `A` (it is a local embedding of `B` in `A` that undoes the local embedding `ι` of `A` in `B`), then phrases of `A` that no context of `A` separates are not separated by any context of `B`. -/
 theorem indistinguishable_of_retraction {A B : SyntacticLogic.{u, v}} (ι : LocalEmbedding A B)
     (ρ : LocalEmbedding B A)
     (hsort : ∀ s, ρ.translation.onSort (ι.translation.onSort s) = s)

@@ -14,11 +14,7 @@ public import Mathlib.Logic.Function.Basic
 
 /-! # Propositional definite Horn programs as coalgebras
 
-A propositional definite Horn program over atoms `X` is a coalgebra `X → Set (Finset X)` of the
-endofunctor `F X = Set (Finset X)` on `Type`: each atom is sent to the bodies of the clauses with
-that head (Komendantskaya–Power). Derivability is the least predicate closed under the bodies of
-the coalgebra. Coalgebra morphisms preserve and reflect it. `F` has no final coalgebra, so
-behaviour is not given by a map into a final coalgebra.
+A propositional definite Horn program over atoms `X` is a coalgebra `X → Set (Finset X)` of the endofunctor `F X = Set (Finset X)` on `Type`: each atom is sent to the bodies of the clauses with that head (Komendantskaya–Power). Derivability is the least predicate closed under the bodies of the coalgebra. Coalgebra morphisms preserve and reflect it. `F` has no final coalgebra, so behaviour is not given by a map into a final coalgebra.
 
 ## Main definitions
 
@@ -28,8 +24,7 @@ behaviour is not given by a map into a final coalgebra.
 
 ## Main statements
 
-- `derivable_toCoalgebra_iff` : derivability in `P.toCoalgebra` is `P.Derives ∅`, so its set of
-  derivable atoms is the least model.
+- `derivable_toCoalgebra_iff` : derivability in `P.toCoalgebra` is `P.Derives ∅`, so its set of derivable atoms is the least model.
 - `derivable_hom_iff` : a coalgebra morphism `f` satisfies `Derivable B (f a) ↔ Derivable A a`.
 - `not_isTerminal` : no coalgebra of `hornFunctor` is final.
 -/
@@ -125,8 +120,7 @@ theorem setOf_derivable_toCoalgebra (P : Program Atom) :
 
 end Program
 
-/-- `hornFunctor` has no final coalgebra: a final coalgebra's structure map is a bijection
-`Z ≃ Set (Finset Z)` (Lambek), which contradicts Cantor's theorem. -/
+/-- `hornFunctor` has no final coalgebra: a final coalgebra's structure map is a bijection `Z ≃ Set (Finset Z)` (Lambek), which contradicts Cantor's theorem. -/
 theorem not_isTerminal (Z : Coalgebra hornFunctor) : IsEmpty (IsTerminal Z) := by
   refine ⟨fun h => ?_⟩
   have := Coalgebra.Terminal.str_isIso h

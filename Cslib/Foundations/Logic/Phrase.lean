@@ -16,16 +16,14 @@ public import Mathlib.Data.Set.Basic
 - `Signature` : sorts, and constructors with argument positions, argument sorts and a result sort.
 - `Phrase` : the phrases of a signature, with holes; `Closed` : phrases without holes.
 - `Phrase.bind` : fill the holes with phrases; `Phrase.mapHoles` : rename the holes.
-- `Phrase.foldWith` : evaluate a phrase in an algebra of the signature, given values for the
-  holes; `Phrase.fold` : the case of a closed phrase.
+- `Phrase.foldWith` : evaluate a phrase in an algebra of the signature, given values for the holes; `Phrase.fold` : the case of a closed phrase.
 - `Phrase.castSort` : read a phrase at an equal sort.
 - `Context`, `Context.fill` : phrases with holes of one sort, and filling them.
 
 ## Main statements
 
 - `Closed.induction` : induction on closed phrases.
-- `Phrase.foldWith_bind` : evaluating after filling holes is evaluating with the values of the
-  fillers.
+- `Phrase.foldWith_bind` : evaluating after filling holes is evaluating with the values of the fillers.
 -/
 
 @[expose] public section
@@ -34,9 +32,7 @@ namespace Cslib.Logic
 
 universe u v w w' w''
 
-/-- A many-sorted signature of syntax: sorts, and constructors, each with its argument positions,
-the sort of the argument at each position, and the sort of its result. A constructor may be one of
-a family indexed by symbols. -/
+/-- A many-sorted signature of syntax: sorts, and constructors, each with its argument positions, the sort of the argument at each position, and the sort of its result. A constructor may be one of a family indexed by symbols. -/
 structure Signature where
   /-- The sorts of phrases (term, atom, rule, formula, …). -/
   Sorts : Type u
@@ -135,8 +131,7 @@ section Fold
 
 variable {X : S.Sorts → Sort w''}
 
-/-- Evaluate a phrase in an algebra of the signature (a carrier for each sort and an operation
-for each constructor), given a value for each hole. -/
+/-- Evaluate a phrase in an algebra of the signature (a carrier for each sort and an operation for each constructor), given a value for each hole. -/
 def foldWith (alg : ∀ c : S.Constructor, (∀ p : S.Position c, X (S.argSort c p)) → X (S.result c))
     (env : ∀ t, H t → X t) : {s : S.Sorts} → Phrase S H s → X s
   | _, .hole h => env _ h
@@ -188,8 +183,7 @@ end Fold
 
 end Phrase
 
-/-- Induction on closed phrases: a property holds of every closed phrase if it holds of a
-constructor applied to arguments of which it holds. -/
+/-- Induction on closed phrases: a property holds of every closed phrase if it holds of a constructor applied to arguments of which it holds. -/
 theorem Closed.induction {motive : ∀ s : S.Sorts, Closed S s → Prop}
     (con : ∀ (c : S.Constructor) (args : ∀ p : S.Position c, Closed S (S.argSort c p)),
       (∀ p, motive _ (args p)) → motive _ (Phrase.con c args))

@@ -12,12 +12,7 @@ public import Mathlib.Data.Set.Lattice.Bounded
 
 /-! # Least-model semantics of function-free Horn programs
 
-A *model* of a program is a set of ground atoms closed under every rule instance, for substitutions
-ranging over all constants (not only the active domain). Models are closed under arbitrary
-intersection, so every set of facts is contained in a least model. This file defines that least
-model as a closure operator and proves that it equals the set of derivable facts, mirroring
-`Cslib.Logics.Propositional.Horn.Closure` (e.g. the least Herbrand model of a Datalog program,
-van Emden–Kowalski 1976).
+A *model* of a program is a set of ground atoms closed under every rule instance, for substitutions ranging over all constants (not only the active domain). Models are closed under arbitrary intersection, so every set of facts is contained in a least model. This file defines that least model as a closure operator and proves that it equals the set of derivable facts, mirroring `Cslib.Logics.Propositional.Horn.Closure` (e.g. the least Herbrand model of a Datalog program, van Emden–Kowalski 1976).
 
 ## Main definitions
 
@@ -27,8 +22,7 @@ van Emden–Kowalski 1976).
 ## Main statements
 
 - `Program.sInter_mem_models` : models are closed under arbitrary intersection.
-- `Program.closure_eq_setOf_derives` : the least model containing `X` is the set of facts
-  derivable from `X`. No safety assumption is needed.
+- `Program.closure_eq_setOf_derives` : the least model containing `X` is the set of facts derivable from `X`. No safety assumption is needed.
 - `Program.coe_eval` : for safe programs, evaluation computes the least model.
 -/
 

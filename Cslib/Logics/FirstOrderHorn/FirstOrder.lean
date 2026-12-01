@@ -12,12 +12,9 @@ public import Cslib.Logics.FunctionFreeHorn.FirstOrder
 
 /-! # Definite Horn programs with function symbols embed in first-order logic
 
-A rule becomes the universal closure of `body₁ ⊓ … ⊓ bodyₙ ⟹ head`, and a ground atom becomes an
-atomic sentence. A ground atom belongs to every Herbrand model of the program exactly when its
-sentence is true in every first-order model of the translated theory.
+A rule becomes the universal closure of `body₁ ⊓ … ⊓ bodyₙ ⟹ head`, and a ground atom becomes an atomic sentence. A ground atom belongs to every Herbrand model of the program exactly when its sentence is true in every first-order model of the translated theory.
 
-No condition on `L` is needed: the Herbrand universe is never empty, as first-order models are
-never empty.
+No condition on `L` is needed: the Herbrand universe is never empty, as first-order models are never empty.
 
 ## Main definitions
 

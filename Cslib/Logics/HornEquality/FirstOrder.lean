@@ -12,8 +12,7 @@ public import Cslib.Logics.HornEquality.Basic
 
 /-! # Horn clauses with equality embed in first-order logic with equality
 
-A rule becomes the universal closure of `body₁ ⊓ … ⊓ bodyₙ ⟹ head`, and a query atom becomes its
-universal closure.
+A rule becomes the universal closure of `body₁ ⊓ … ⊓ bodyₙ ⟹ head`, and a query atom becomes its universal closure.
 -/
 
 @[expose] public section

@@ -11,15 +11,9 @@ public import Mathlib.Data.Set.Basic
 
 /-! # Higher-order logic with standard semantics
 
-Simple type theory: types are built from individuals `ind` and propositions `prop` by function
-types. Terms are variables, constants of a signature, application, abstraction, `⊥`, implication,
-quantification at every type, and equality at every type. Variables are named by natural numbers,
-and a name can be used at every type.
+Simple type theory: types are built from individuals `ind` and propositions `prop` by function types. Terms are variables, constants of a signature, application, abstraction, `⊥`, implication, quantification at every type, and equality at every type. Variables are named by natural numbers, and a name can be used at every type.
 
-In the standard semantics a function type denotes the set of all functions. A domain `D` for the
-individuals and an interpretation of the constants give every term a value under every
-environment. A set of formulas entails a formula if, for every nonempty domain and interpretation
-under which the set is true in every environment, the formula is true in every environment.
+In the standard semantics a function type denotes the set of all functions. A domain `D` for the individuals and an interpretation of the constants give every term a value under every environment. A set of formulas entails a formula if, for every nonempty domain and interpretation under which the set is true in every environment, the formula is true in every environment.
 
 ## Main definitions
 
@@ -94,9 +88,7 @@ def Term.eval (I : ∀ a, C a → a.Sem D) : {a : Ty} → Env D → Term C a →
   | _, env, .all a x p => ⟨∀ d : a.Sem D, (p.eval I (env.update a x d)).down⟩
   | _, env, .eq s t => ⟨s.eval I env = t.eval I env⟩
 
-/-- Higher-order logic over the signature `C`, with domains in universe `w`: a set of formulas
-entails a formula if the formula is true in every environment under every interpretation, over a
-nonempty domain, in which every formula of the set is true in every environment. -/
+/-- Higher-order logic over the signature `C`, with domains in universe `w`: a set of formulas entails a formula if the formula is true in every environment under every interpretation, over a nonempty domain, in which every formula of the set is true in every environment. -/
 def entailmentSystem (C : Ty → Type u) : EntailmentSystem where
   Theory := Set (Term C .prop)
   Query := Term C .prop

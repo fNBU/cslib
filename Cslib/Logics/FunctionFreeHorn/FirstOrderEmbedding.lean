@@ -14,9 +14,7 @@ public import Cslib.Logics.FunctionFreeHorn.FirstOrder
 
 ## Main definitions
 
-- `toFirstOrder` : rules become universally closed implications and facts become atomic
-  sentences; a ground atom is entailed by the program exactly when its sentence is a first-order
-  consequence of the translated theory.
+- `toFirstOrder` : rules become universally closed implications and facts become atomic sentences; a ground atom is entailed by the program exactly when its sentence is a first-order consequence of the translated theory.
 -/
 
 @[expose] public section

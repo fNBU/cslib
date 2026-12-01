@@ -11,29 +11,16 @@ public import Mathlib.Logic.Equiv.Defs
 
 /-! # Entailment systems and conservative translations
 
-An entailment system is a type of theories, a type of queries, and a relation saying which
-queries a theory entails. Theories and queries are unrelated types, and the relation is not
-required to satisfy reflexivity, monotonicity or cut, so this is weaker than a deductive system
-in the sense of Jeřábek, Definition 2.1.
+An entailment system is a type of theories, a type of queries, and a relation saying which queries a theory entails. Theories and queries are unrelated types, and the relation is not required to satisfy reflexivity, monotonicity or cut, so this is weaker than a deductive system in the sense of Jeřábek, Definition 2.1.
 
-A conservative translation of `A` into `B` translates theories and queries such that entailment in
-`A` holds exactly when entailment of the translations holds in `B`. It generalises Jeřábek's
-Definition 2.2, where one map on formulas is applied to every member of a theory: here the map on
-theories may be any function. By his Theorem 2.4 conservative translations exist between almost
-any two logics, so the existence of one says little; `Cslib.Logic.LocalEmbedding` is the
-restricted notion.
+A conservative translation of `A` into `B` translates theories and queries such that entailment in `A` holds exactly when entailment of the translations holds in `B`. It generalises Jeřábek's Definition 2.2, where one map on formulas is applied to every member of a theory: here the map on theories may be any function. By his Theorem 2.4 conservative translations exist between almost any two logics, so the existence of one says little; `Cslib.Logic.LocalEmbedding` is the restricted notion.
 
 ## Main definitions
 
 - `EntailmentSystem` : theories, queries and entailment.
-- `EntailmentSystem.ConservativeTranslation` : a translation that preserves and reflects
-  entailment, with `refl` and `trans`.
-- `EntailmentSystem.Isomorphism` : bijections on theories and queries that preserve and reflect
-  entailment.
-- `EntailmentSystem.ConservativeTranslation.Agrees` : two translations with the same source and
-  target translate every theory to theories with the same consequences, and every query to
-  queries with the same entailing theories. This is the sense in which a triangle of translations
-  commutes.
+- `EntailmentSystem.ConservativeTranslation` : a translation that preserves and reflects entailment, with `refl` and `trans`.
+- `EntailmentSystem.Isomorphism` : bijections on theories and queries that preserve and reflect entailment.
+- `EntailmentSystem.ConservativeTranslation.Agrees` : two translations with the same source and target translate every theory to theories with the same consequences, and every query to queries with the same entailing theories. This is the sense in which a triangle of translations commutes.
 
 ## References
 
@@ -46,8 +33,7 @@ namespace Cslib.Logic
 
 universe u v u' v' u'' v''
 
-/-- A type of theories, a type of queries, and the entailment relation between them. No structural
-law (reflexivity, monotonicity, cut) is required. -/
+/-- A type of theories, a type of queries, and the entailment relation between them. No structural law (reflexivity, monotonicity, cut) is required. -/
 structure EntailmentSystem where
   /-- What is asserted: a program, a set of axioms. -/
   Theory : Type u
@@ -58,8 +44,7 @@ structure EntailmentSystem where
 
 namespace EntailmentSystem
 
-/-- A translation of theories and queries that preserves and reflects entailment (a conservative
-translation in the sense of Jeřábek, Definition 2.2, with an arbitrary map on theories). -/
+/-- A translation of theories and queries that preserves and reflects entailment (a conservative translation in the sense of Jeřábek, Definition 2.2, with an arbitrary map on theories). -/
 structure ConservativeTranslation (A : EntailmentSystem.{u, v}) (B : EntailmentSystem.{u', v'})
     where
   /-- Translation of theories. -/
@@ -88,8 +73,7 @@ def trans {A : EntailmentSystem.{u, v}} {B : EntailmentSystem.{u', v'}}
   onQuery := g.onQuery ∘ f.onQuery
   entails_iff T q := (g.entails_iff _ _).trans (f.entails_iff T q)
 
-/-- `f` and `g` agree: the translations of a theory entail the same queries, and the translations
-of a query are entailed by the same theories. -/
+/-- `f` and `g` agree: the translations of a theory entail the same queries, and the translations of a query are entailed by the same theories. -/
 def Agrees {A : EntailmentSystem.{u, v}} {B : EntailmentSystem.{u', v'}}
     (f g : A.ConservativeTranslation B) :
     Prop :=
@@ -98,8 +82,7 @@ def Agrees {A : EntailmentSystem.{u, v}} {B : EntailmentSystem.{u', v'}}
 
 end ConservativeTranslation
 
-/-- An isomorphism of consequence systems: bijections on theories and on queries that preserve and
-reflect entailment. Two presentations of one logic are related by an isomorphism. -/
+/-- An isomorphism of consequence systems: bijections on theories and on queries that preserve and reflect entailment. Two presentations of one logic are related by an isomorphism. -/
 structure Isomorphism (A : EntailmentSystem.{u, v}) (B : EntailmentSystem.{u', v'}) where
   /-- The bijection on theories. -/
   onTheory : A.Theory ≃ B.Theory

@@ -10,9 +10,7 @@ public import Cslib.Logics.FunctionFreeHorn.Consequence
 
 /-! # The two embeddings of finite propositional Horn programs in propositional Horn programs agree
 
-A finite propositional Horn program over `Atom` reaches propositional Horn programs over
-`GroundAtom Atom Const` in two ways: as a program over `Atom` whose atoms are then renamed to
-predicates applied to no arguments, or as a function-free Horn program that is then grounded.
+A finite propositional Horn program over `Atom` reaches propositional Horn programs over `GroundAtom Atom Const` in two ways: as a program over `Atom` whose atoms are then renamed to predicates applied to no arguments, or as a function-free Horn program that is then grounded.
 
 ## Main statements
 
@@ -35,8 +33,7 @@ theorem nullary_injective {Atom : Type u} (Const : Type w) :
   exact congrArg GroundAtom.pred h
 
 set_option linter.flexible false in
-/-- Finite Horn → Horn, then renaming atoms to nullary ground atoms, agrees with
-finite Horn → function-free Horn → Horn by grounding. -/
+/-- Finite Horn → Horn, then renaming atoms to nullary ground atoms, agrees with finite Horn → function-free Horn → Horn by grounding. -/
 theorem finEmbedding_trans_mapEmbedding_agrees (Atom : Type u) (Var : Type v) (Const : Type w)
     [DecidableEq Atom] [DecidableEq Var] [DecidableEq Const] :
     ((Horn.finEmbedding Atom).trans

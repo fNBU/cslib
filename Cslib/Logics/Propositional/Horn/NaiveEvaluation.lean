@@ -11,10 +11,7 @@ public import Mathlib.Data.Finset.Card
 
 /-! # Naive evaluation of finite definite Horn programs
 
-Naive evaluation computes the least model containing `X` from below: start at `X` and add the
-heads of all clauses whose bodies hold, until nothing changes (Kleene iteration of the
-immediate-consequence operator). `Program.closure` defines the same set from above, as the
-intersection of all models containing `X` (Knaster–Tarski).
+Naive evaluation computes the least model containing `X` from below: start at `X` and add the heads of all clauses whose bodies hold, until nothing changes (Kleene iteration of the immediate-consequence operator). `Program.closure` defines the same set from above, as the intersection of all models containing `X` (Knaster–Tarski).
 
 ## Main definitions
 

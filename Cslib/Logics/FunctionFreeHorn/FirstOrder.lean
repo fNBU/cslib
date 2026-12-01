@@ -11,19 +11,13 @@ public import Mathlib.ModelTheory.Satisfiability
 
 /-! # Function-free Horn programs as first-order theories
 
-A function-free Horn program and a set of input facts translate into a first-order theory: each
-fact becomes an atomic sentence and each rule `h :- b₁, …, bₙ` becomes the universal closure of
-`b₁ ∧ … ∧ bₙ → h`. This file proves that a ground atom is a first-order logical consequence of that
-theory (true in every model, in Tarski's sense) iff it is derivable, hence iff it is in the least
-model (van Emden–Kowalski 1976, function-free case).
+A function-free Horn program and a set of input facts translate into a first-order theory: each fact becomes an atomic sentence and each rule `h :- b₁, …, bₙ` becomes the universal closure of `b₁ ∧ … ∧ bₙ → h`. This file proves that a ground atom is a first-order logical consequence of that theory (true in every model, in Tarski's sense) iff it is derivable, hence iff it is in the least model (van Emden–Kowalski 1976, function-free case).
 
-The proof of "consequence ⇒ derivable" uses the *Herbrand structure*: the constants as domain,
-each constant naming itself, and the derivable facts as the relations.
+The proof of "consequence ⇒ derivable" uses the *Herbrand structure*: the constants as domain, each constant naming itself, and the derivable facts as the relations.
 
 ## Main definitions
 
-- `language` : the first-order language with the constants as 0-ary function symbols and each
-  predicate as a relation symbol of every arity.
+- `language` : the first-order language with the constants as 0-ary function symbols and each predicate as a relation symbol of every arity.
 - `Atom.toFormula`, `GroundAtom.toSentence`, `Rule.toSentence` : the translation.
 - `Program.theory` : the theory of a program together with input facts.
 
@@ -43,8 +37,7 @@ universe u w
 
 variable {Pred Var Const : Type u}
 
-/-- The first-order language of function-free Horn programs: constants are 0-ary function symbols,
-and every predicate is a relation symbol of every arity. -/
+/-- The first-order language of function-free Horn programs: constants are 0-ary function symbols, and every predicate is a relation symbol of every arity. -/
 def language (Pred Const : Type u) : FirstOrder.Language.{u, u} where
   Functions
     | 0 => Const
@@ -149,8 +142,7 @@ end Semantics
 
 /-! ### The Herbrand structure -/
 
-/-- The Herbrand domain for a set `S` of ground atoms: the constants, lifted to universe
-`max u w`. -/
+/-- The Herbrand domain for a set `S` of ground atoms: the constants, lifted to universe `max u w`. -/
 def Herbrand (_S : Set (GroundAtom Pred Const)) : Type (max u w) :=
   ULift.{w} Const
 

@@ -11,11 +11,7 @@ public import Cslib.Logics.Propositional.Horn.Coalgebra
 
 /-! # From automaton coalgebras to Horn coalgebras
 
-The natural transformation `nonemptiness α : automatonFunctor α ⟶ hornFunctor` sends
-`(o, δ)` to the bodies `{∅ | o} ∪ {{δ a} | a : α}`. As a program over the states of an automaton
-it has the clauses `x.` for accepting `x` and `x :- δ x a` for every letter `a`. Applied to an
-automaton coalgebra through `Coalgebra.functorOfNatTrans`, a state is derivable iff it accepts
-some word.
+The natural transformation `nonemptiness α : automatonFunctor α ⟶ hornFunctor` sends `(o, δ)` to the bodies `{∅ | o} ∪ {{δ a} | a : α}`. As a program over the states of an automaton it has the clauses `x.` for accepting `x` and `x :- δ x a` for every letter `a`. Applied to an automaton coalgebra through `Coalgebra.functorOfNatTrans`, a state is derivable iff it accepts some word.
 
 ## Main definitions
 
@@ -23,8 +19,7 @@ some word.
 
 ## Main statements
 
-- `derivable_nonemptiness_iff` : `x` is derivable in the image coalgebra iff
-  `(behaviour A x).Nonempty`.
+- `derivable_nonemptiness_iff` : `x` is derivable in the image coalgebra iff `(behaviour A x).Nonempty`.
 -/
 
 @[expose] public section

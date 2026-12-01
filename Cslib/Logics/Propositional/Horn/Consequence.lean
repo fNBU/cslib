@@ -31,8 +31,7 @@ namespace Cslib.Logic.Horn
 
 universe u v
 
-/-- Propositional definite Horn programs over `Atom`: a program entails an atom if the atom
-belongs to every model of the program. -/
+/-- Propositional definite Horn programs over `Atom`: a program entails an atom if the atom belongs to every model of the program. -/
 def entailmentSystem (Atom : Type u) : EntailmentSystem where
   Theory := Program Atom
   Query := Atom
@@ -47,8 +46,7 @@ theorem entails_iff_derives {Atom : Type u} (P : Program Atom) (a : Atom) :
   · intro h I hI
     exact P.derives_subset_of_mem_models hI (Set.empty_subset _) h
 
-/-- Finite propositional definite Horn programs over `Atom`, with entailment as in
-`entailmentSystem`. -/
+/-- Finite propositional definite Horn programs over `Atom`, with entailment as in `entailmentSystem`. -/
 def finEntailmentSystem (Atom : Type u) : EntailmentSystem where
   Theory := FinProgram Atom
   Query := Atom
@@ -66,8 +64,7 @@ def Program.map {Atom Atom' : Type*} [DecidableEq Atom'] (f : Atom → Atom') (P
     Program Atom' where
   clauses := (fun c => ⟨c.body.image f, f c.head⟩) '' P.clauses
 
-/-- Renaming atoms along an injective function embeds programs over `Atom` in programs over
-`Atom'`. -/
+/-- Renaming atoms along an injective function embeds programs over `Atom` in programs over `Atom'`. -/
 def mapEmbedding {Atom : Type u} {Atom' : Type v} [DecidableEq Atom'] (f : Atom → Atom')
     (hf : Function.Injective f) :
     (entailmentSystem Atom).ConservativeTranslation (entailmentSystem Atom') where

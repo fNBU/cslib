@@ -12,9 +12,7 @@ public import Mathlib.Data.Fintype.Prod
 
 /-! # Deterministic finite automata as function-free Horn programs
 
-A DFA over alphabet `α` with states `σ` becomes a function-free Horn program (e.g. a Datalog
-program) with one unary predicate per state. A word `w` becomes the facts `first(0)`,
-`last(|w|)`, `succ(k, k+1)` and `letter_{w[k]}(k+1)`. The rules are
+A DFA over alphabet `α` with states `σ` becomes a function-free Horn program (e.g. a Datalog program) with one unary predicate per state. A word `w` becomes the facts `first(0)`, `last(|w|)`, `succ(k, k+1)` and `letter_{w[k]}(k+1)`. The rules are
 
 * `state_{start}(i) :- first(i)`,
 * `state_{step q a}(j) :- state_q(i), succ(i, j), letter_a(j)` for every state `q` and letter `a`,
@@ -22,8 +20,7 @@ program) with one unary predicate per state. A word `w` becomes the facts `first
 
 ## Main statements
 
-- `DFAEncoding.derives_state_iff` : `state_q(k)` is derivable iff `k ≤ |w|` and `q` is the
-  state after reading the first `k` letters.
+- `DFAEncoding.derives_state_iff` : `state_q(k)` is derivable iff `k ≤ |w|` and `q` is the state after reading the first `k` letters.
 - `DFAEncoding.derives_accept_iff` : `accept()` is derivable iff the DFA accepts `w`.
 - `DFAEncoding.accept_mem_eval_iff` : the same for `Program.eval`, the evaluator.
 -/
@@ -231,8 +228,7 @@ theorem derives_accept_iff (w : List α) :
         · exact Program.Derives.fact (last_mem_facts.2 rfl)
     simpa [acceptRule, Atom.subst] using this
 
-/-- **The evaluator decides acceptance**: `accept()` is in the output of `Program.eval` on the
-facts of `w` iff the DFA accepts `w`. -/
+/-- **The evaluator decides acceptance**: `accept()` is in the output of `Program.eval` on the facts of `w` iff the DFA accepts `w`. -/
 theorem accept_mem_eval_iff (w : List α) :
     (⟨.accept, []⟩ : GroundAtom (DFAPred α σ) ℕ) ∈ (program M).eval (facts w) ↔
       w ∈ M.accepts :=

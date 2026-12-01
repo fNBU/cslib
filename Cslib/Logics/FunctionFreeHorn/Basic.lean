@@ -11,16 +11,9 @@ public import Mathlib.Data.Finset.Pi
 
 /-! # Function-free Horn programs: syntax, derivability, and evaluation by grounding
 
-A function-free Horn program (e.g. a Datalog program) is a finite set of rules
-`h :- b₁, …, bₙ` over atoms `p(t₁, …, tₖ)` whose terms are variables or constants (no function
-symbols). Given input facts `X`, a ground atom is derivable if it is in `X` or is the head of a
-rule instance, under any substitution, whose body atoms are derivable.
+A function-free Horn program (e.g. a Datalog program) is a finite set of rules `h :- b₁, …, bₙ` over atoms `p(t₁, …, tₖ)` whose terms are variables or constants (no function symbols). Given input facts `X`, a ground atom is derivable if it is in `X` or is the head of a rule instance, under any substitution, whose body atoms are derivable.
 
-Evaluation grounds the program over the *active domain* (the constants of `X` and of the
-program) and runs propositional naive evaluation (`FinProgram.naiveEval`) on the result. For
-*safe* programs (every head variable occurs in the body) this computes exactly the derivable
-facts. Unsafe programs can derive facts over constants outside the active domain, so the
-restriction is needed.
+Evaluation grounds the program over the *active domain* (the constants of `X` and of the program) and runs propositional naive evaluation (`FinProgram.naiveEval`) on the result. For *safe* programs (every head variable occurs in the body) this computes exactly the derivable facts. Unsafe programs can derive facts over constants outside the active domain, so the restriction is needed.
 
 ## Main definitions
 
@@ -228,8 +221,7 @@ theorem groundRule_congr [DecidableEq Pred] {r : Rule Pred Var Const} {σ τ : V
 
 variable [Inhabited Const]
 
-/-- Extend an assignment of the variables in `s` to all variables, sending others to
-`default`. -/
+/-- Extend an assignment of the variables in `s` to all variables, sending others to `default`. -/
 def extend (s : Finset Var) (f : ∀ x ∈ s, Const) : Var → Const :=
   fun x => if h : x ∈ s then f x h else default
 
@@ -276,8 +268,7 @@ def eval (P : Program Pred Var Const) (X : Finset (GroundAtom Pred Const)) :
     Finset (GroundAtom Pred Const) :=
   (P.ground (P.domain X)).naiveEval X
 
-/-- **Correctness of evaluation**: for a safe program, evaluation returns exactly the derivable
-facts. -/
+/-- **Correctness of evaluation**: for a safe program, evaluation returns exactly the derivable facts. -/
 theorem mem_eval_iff {P : Program Pred Var Const} (hP : P.Safe)
     (X : Finset (GroundAtom Pred Const)) (g : GroundAtom Pred Const) :
     g ∈ P.eval X ↔ P.Derives X g :=

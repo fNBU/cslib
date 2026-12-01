@@ -11,15 +11,9 @@ public import Mathlib.ModelTheory.Semantics
 
 /-! # Equational theories
 
-An equation `s = t` between terms of a first-order language `L` holds in an `L`-structure if the
-two terms have the same value under every assignment of the variables. A set of equations entails
-an equation if the equation holds in every nonempty structure in which the set holds (Burris and
-Sankappanavar, Chapter II, Definitions 1.1, 11.1 and 14.11; algebras have nonempty universes).
+An equation `s = t` between terms of a first-order language `L` holds in an `L`-structure if the two terms have the same value under every assignment of the variables. A set of equations entails an equation if the equation holds in every nonempty structure in which the set holds (Burris and Sankappanavar, Chapter II, Definitions 1.1, 11.1 and 14.11; algebras have nonempty universes).
 
-Only the function symbols of `L` matter: relation symbols do not occur in equations, so the
-entailment relation is that of the language without them. Structures are taken in the universe
-`max u v` of the language; an equation uses finitely many variables, so this does not restrict the
-entailment relation, although that is not proved here.
+Only the function symbols of `L` matter: relation symbols do not occur in equations, so the entailment relation is that of the language without them. Structures are taken in the universe `max u v` of the language; an equation uses finitely many variables, so this does not restrict the entailment relation, although that is not proved here.
 
 Ground equations are the case `Var = Empty`: the terms are closed.
 
@@ -31,8 +25,7 @@ Ground equations are the case `Var = Empty`: the terms are closed.
 
 ## References
 
-* Stanley Burris and H. P. Sankappanavar, *A Course in Universal Algebra*, Millennium edition,
-  2012, Chapter II.
+* Stanley Burris and H. P. Sankappanavar, *A Course in Universal Algebra*, Millennium edition, 2012, Chapter II.
 -/
 
 @[expose] public section
@@ -60,8 +53,7 @@ def Equation.Holds (e : Equation L Var) (M : Type*) [L.Structure M] : Prop :=
 def Equation.relabel {Var' : Type w'} (g : Var → Var') (e : Equation L Var) : Equation L Var' :=
   ⟨e.lhs.relabel g, e.rhs.relabel g⟩
 
-/-- Equational logic over `L`: a set of equations entails an equation if the equation holds in
-every nonempty structure in which every equation of the set holds. -/
+/-- Equational logic over `L`: a set of equations entails an equation if the equation holds in every nonempty structure in which every equation of the set holds. -/
 def entailmentSystem (L : Language.{u, v}) (Var : Type w) : EntailmentSystem where
   Theory := Set (Equation L Var)
   Query := Equation L Var

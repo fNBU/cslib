@@ -12,14 +12,11 @@ public import Cslib.Logics.FunctionFreeHorn.FirstOrderHornEmbedding
 
 /-! # The two embeddings of function-free Horn programs in first-order logic agree
 
-Translating a function-free Horn program to a Horn program with function symbols and then to
-first-order logic gives a theory with the same first-order consequences as translating it to
-first-order logic directly.
+Translating a function-free Horn program to a Horn program with function symbols and then to first-order logic gives a theory with the same first-order consequences as translating it to first-order logic directly.
 
 ## Main statements
 
-- `toFirstOrderHorn_trans_toFirstOrder_agrees` : the composite embedding agrees with
-  `toFirstOrder`.
+- `toFirstOrderHorn_trans_toFirstOrder_agrees` : the composite embedding agrees with `toFirstOrder`.
 -/
 
 @[expose] public section
@@ -105,8 +102,7 @@ private theorem models_iff {Pred Var Const : Type u} [DecidableEq Var] {M : Type
       intro v _
       exact (realize_groundAtom g v).2 (h _ (Or.inr ⟨g, hg, rfl⟩))
 
-/-- Function-free Horn → Horn with function symbols → first-order logic agrees with the direct
-embedding function-free Horn → first-order logic. -/
+/-- Function-free Horn → Horn with function symbols → first-order logic agrees with the direct embedding function-free Horn → first-order logic. -/
 theorem toFirstOrderHorn_trans_toFirstOrder_agrees (Pred Var Const : Type u) [DecidableEq Var]
     [DecidableEq Const] :
     ((toFirstOrderHorn Pred Var Const).trans

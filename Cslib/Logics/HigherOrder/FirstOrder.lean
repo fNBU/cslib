@@ -11,9 +11,7 @@ public import Cslib.Logics.HigherOrder.Basic
 
 /-! # First-order logic embeds in higher-order logic
 
-A function symbol of arity `n` becomes a constant of type `ind → … → ind → ind`, and a relation
-symbol a constant of type `ind → … → ind → prop`. Bound variable `i` of a first-order formula
-becomes the variable named `i` at type `ind`.
+A function symbol of arity `n` becomes a constant of type `ind → … → ind → ind`, and a relation symbol a constant of type `ind → … → ind → prop`. Bound variable `i` of a first-order formula becomes the variable named `i` at type `ind`.
 
 ## Main definitions
 
@@ -51,8 +49,7 @@ def ofTerm {n : ℕ} : L.Term (Empty ⊕ Fin n) → Term (FirstOrderConstant L) 
   | .var (.inr i) => .var i
   | .func f ts => appN _ (.const (.fn f)) fun i => ofTerm (ts i)
 
-/-- A first-order formula with bound variables `Fin n` and no free variables as a term of type
-`prop`. The quantifier of a formula with `n` bound variables binds the variable named `n`. -/
+/-- A first-order formula with bound variables `Fin n` and no free variables as a term of type `prop`. The quantifier of a formula with `n` bound variables binds the variable named `n`. -/
 def ofFormula : {n : ℕ} → L.BoundedFormula Empty n → Term (FirstOrderConstant L) .prop
   | _, .falsum => .bot
   | _, .equal s t => .eq (ofTerm s) (ofTerm t)
