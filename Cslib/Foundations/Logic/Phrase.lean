@@ -78,7 +78,8 @@ theorem castSort_rfl {s : S.Sorts} (p : Phrase S H s) : p.castSort rfl = p :=
 @[simp]
 theorem castSort_castSort {s t r : S.Sorts} (h₁ : s = t) (h₂ : t = r) (p : Phrase S H s) :
     (p.castSort h₁).castSort h₂ = p.castSort (h₁.trans h₂) := by
-  sorry
+  subst h₁ h₂
+  rfl
 
 /-! ### Filling holes -/
 
@@ -90,26 +91,39 @@ def bind : {s : S.Sorts} → Phrase S H s → (∀ t, H t → Phrase S H' t) →
 @[simp]
 theorem bind_hole {s : S.Sorts} (h : H s) (f : ∀ t, H t → Phrase S H' t) :
     (hole h : Phrase S H s).bind f = f s h := by
-  sorry
+  rfl
 
 @[simp]
 theorem bind_con (c : S.Constructor) (args : ∀ p : S.Position c, Phrase S H (S.argSort c p))
     (f : ∀ t, H t → Phrase S H' t) :
     (con c args).bind f = con c fun p => (args p).bind f := by
-  sorry
+  rfl
 
 theorem bind_castSort {s t : S.Sorts} (h : s = t) (p : Phrase S H s)
     (f : ∀ t, H t → Phrase S H' t) : (p.castSort h).bind f = (p.bind f).castSort h := by
-  sorry
+  subst h
+  rfl
 
 @[simp]
 theorem bind_hole_right {s : S.Sorts} (p : Phrase S H s) : (p.bind fun _ h => hole h) = p := by
-  sorry
+  match p with
+  | .hole h => rfl
+  | .con c args =>
+    simp only [bind_con]
+    congr 1
+    funext q
+    exact bind_hole_right (args q)
 
 theorem bind_bind {H'' : S.Sorts → Type w''} {s : S.Sorts} (p : Phrase S H s)
     (f : ∀ t, H t → Phrase S H' t) (g : ∀ t, H' t → Phrase S H'' t) :
     (p.bind f).bind g = p.bind fun t h => (f t h).bind g := by
-  sorry
+  match p with
+  | .hole h => rfl
+  | .con c args =>
+    simp only [bind_con]
+    congr 1
+    funext q
+    exact bind_bind (args q) f g
 
 /-- Rename the holes. -/
 def mapHoles {s : S.Sorts} (f : ∀ t, H t → H' t) (p : Phrase S H s) : Phrase S H' s :=
@@ -138,30 +152,37 @@ variable (alg : ∀ c : S.Constructor, (∀ p : S.Position c, X (S.argSort c p))
 @[simp]
 theorem foldWith_hole (env : ∀ t, H t → X t) {s : S.Sorts} (h : H s) :
     (hole h : Phrase S H s).foldWith alg env = env s h := by
-  sorry
+  rfl
 
 @[simp]
 theorem foldWith_con (env : ∀ t, H t → X t) (c : S.Constructor)
     (args : ∀ p : S.Position c, Phrase S H (S.argSort c p)) :
     (con c args).foldWith alg env = alg c fun p => (args p).foldWith alg env := by
-  sorry
+  rfl
 
 @[simp]
 theorem fold_con (c : S.Constructor)
     (args : ∀ p : S.Position c, Phrase S (fun _ => PEmpty.{1}) (S.argSort c p)) :
     (con c args).fold alg = alg c fun p => (args p).fold alg := by
-  sorry
+  rfl
 
 theorem foldWith_castSort (env : ∀ t, H t → X t) {s t : S.Sorts} (h : s = t)
     (p : Phrase S H s) :
     (p.castSort h).foldWith alg env = cast (congrArg X h) (p.foldWith alg env) := by
-  sorry
+  subst h
+  rfl
 
 /-- Evaluating after filling the holes is evaluating with the values of the fillers. -/
 theorem foldWith_bind (env : ∀ t, H' t → X t) {s : S.Sorts} (p : Phrase S H s)
     (f : ∀ t, H t → Phrase S H' t) :
     (p.bind f).foldWith alg env = p.foldWith alg fun t h => (f t h).foldWith alg env := by
-  sorry
+  match p with
+  | .hole h => rfl
+  | .con c args =>
+    simp only [bind_con, foldWith_con]
+    congr 1
+    funext q
+    exact foldWith_bind env (args q) f
 
 end Fold
 
@@ -173,7 +194,8 @@ theorem Closed.induction {motive : ∀ s : S.Sorts, Closed S s → Prop}
     (con : ∀ (c : S.Constructor) (args : ∀ p : S.Position c, Closed S (S.argSort c p)),
       (∀ p, motive _ (args p)) → motive _ (Phrase.con c args))
     {s : S.Sorts} (φ : Closed S s) : motive s φ := by
-  sorry
+  match φ with
+  | .con c args => exact con c args (fun p => Closed.induction con (args p))
 
 /-- A context: a phrase of sort `r` with holes of sort `s`. -/
 abbrev Context (S : Signature.{u, v}) (s r : S.Sorts) : Type (max u v) :=
