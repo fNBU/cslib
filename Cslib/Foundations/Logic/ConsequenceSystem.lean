@@ -7,6 +7,7 @@ Authors: Adam Layne
 module
 
 public import Cslib.Init
+public import Mathlib.Logic.Equiv.Defs
 
 /-! # Consequence systems and embeddings
 
@@ -21,6 +22,8 @@ about `A` has an encoding in `B` with the same answer.
 - `ConsequenceSystem.Embedding` : a translation that preserves and reflects entailment.
 - `ConsequenceSystem.Embedding.refl`, `ConsequenceSystem.Embedding.trans` : identity and
   composition.
+- `ConsequenceSystem.Isomorphism` : bijections on theories and queries that preserve and reflect
+  entailment.
 - `ConsequenceSystem.Embedding.Agrees` : two embeddings with the same source and target translate
   every theory to theories with the same consequences, and every query to queries with the same
   entailing theories. This is the sense in which a triangle of embeddings commutes.
@@ -78,6 +81,36 @@ def Agrees {A : ConsequenceSystem.{u, v}} {B : ConsequenceSystem.{u', v'}} (f g 
     ∀ T q, B.Entails T (f.onQuery q) ↔ B.Entails T (g.onQuery q)
 
 end Embedding
+
+/-- An isomorphism of consequence systems: bijections on theories and on queries that preserve and
+reflect entailment. Two presentations of one logic are related by an isomorphism. -/
+structure Isomorphism (A : ConsequenceSystem.{u, v}) (B : ConsequenceSystem.{u', v'}) where
+  /-- The bijection on theories. -/
+  onTheory : A.Theory ≃ B.Theory
+  /-- The bijection on queries. -/
+  onQuery : A.Query ≃ B.Query
+  /-- Entailment in `A` is entailment of the images in `B`. -/
+  entails_iff (T : A.Theory) (q : A.Query) : B.Entails (onTheory T) (onQuery q) ↔ A.Entails T q
+
+namespace Isomorphism
+
+variable {A : ConsequenceSystem.{u, v}} {B : ConsequenceSystem.{u', v'}}
+
+/-- An isomorphism is an embedding. -/
+def toEmbedding (e : A.Isomorphism B) : A.Embedding B where
+  onTheory := e.onTheory
+  onQuery := e.onQuery
+  entails_iff := e.entails_iff
+
+/-- The inverse isomorphism. -/
+def symm (e : A.Isomorphism B) : B.Isomorphism A where
+  onTheory := e.onTheory.symm
+  onQuery := e.onQuery.symm
+  entails_iff T q := by
+    have := e.entails_iff (e.onTheory.symm T) (e.onQuery.symm q)
+    simpa using this.symm
+
+end Isomorphism
 
 end ConsequenceSystem
 

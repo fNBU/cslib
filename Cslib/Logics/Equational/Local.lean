@@ -18,9 +18,15 @@ Sentences and queries are both equations.
 ## Main definitions
 
 - `signature`, `denote`, `syntacticLogic` : the presentation.
+- `quote`, `denoteEquiv` : closed phrases correspond one-to-one to terms and equations.
+- `isomorphism` : the presentation is isomorphic to `Equational.consequenceSystem`.
 - `groundTranslation` : every constructor of the syntax without variables is translated to the
   same constructor of the syntax with variables in `Var`.
 - `localOfGround` : this translation is a local embedding.
+
+## Main statements
+
+- `isomorphism_trans_ofGround_agrees` : under the isomorphisms, `localOfGround` is `ofGround`.
 -/
 
 @[expose] public section
@@ -85,6 +91,102 @@ def syntacticLogic (L : Language.{u, v}) (Var : Type w) : SyntacticLogic where
   IsTheory _ := True
   Entails T q := (consequenceSystem L Var).Entails (denote '' T) (denote q)
 
+/-- The closed phrase for a term. -/
+def quoteTerm {L : Language.{u, v}} {Var : Type w} :
+    L.Term Var → Closed (signature L Var) .term
+  | .var x => Phrase.con (S := signature L Var) (Constructor.var x) fun p => p.elim
+  | .func f ts => Phrase.con (S := signature L Var) (Constructor.func f) fun i => quoteTerm (ts i)
+
+/-- The closed phrase for a term or an equation. -/
+def quote {L : Language.{u, v}} {Var : Type w} :
+    (s : PhraseSort) → Denotation L Var s → Closed (signature L Var) s
+  | .term, t => quoteTerm t
+  | .equation, e => Phrase.con (S := signature L Var) Constructor.equation fun b =>
+      match b with
+      | false => quoteTerm e.lhs
+      | true => quoteTerm e.rhs
+
+theorem denote_quoteTerm {L : Language.{u, v}} {Var : Type w} :
+    ∀ t : L.Term Var, denote (quoteTerm t) = t
+  | .var _ => rfl
+  | .func f ts => by
+    change Language.Term.func f _ = _
+    congr 1
+    funext i
+    exact denote_quoteTerm (ts i)
+
+theorem quote_denote_aux {L : Language.{u, v}} {Var : Type w} :
+    ∀ {s : PhraseSort} (φ : Closed (signature L Var) s), quote s (denote φ) = φ
+  | _, .hole h => h.elim
+  | _, .con (Constructor.var x) args => by
+    change Phrase.con (S := signature L Var) (Constructor.var x) _ = _
+    congr 1
+    funext p
+    exact p.elim
+  | _, .con (Constructor.func f) args => by
+    change Phrase.con (S := signature L Var) (Constructor.func f) _ = _
+    congr 1
+    funext i
+    exact quote_denote_aux (args i)
+  | _, .con Constructor.equation args => by
+    change Phrase.con (S := signature L Var) Constructor.equation _ = _
+    congr 1
+    funext b
+    cases b
+    · exact quote_denote_aux (args false)
+    · exact quote_denote_aux (args true)
+
+/-- Quoting and then denoting gives back the term or equation. -/
+theorem denote_quote {L : Language.{u, v}} {Var : Type w} (s : PhraseSort)
+    (d : Denotation L Var s) : denote (quote s d) = d := by
+  cases s with
+  | term => exact denote_quoteTerm d
+  | equation =>
+    obtain ⟨l, r⟩ := d
+    change (⟨denote (quoteTerm l), denote (quoteTerm r)⟩ : Equation L Var) = _
+    rw [denote_quoteTerm, denote_quoteTerm]
+
+/-- Denoting and then quoting gives back the phrase. -/
+theorem quote_denote {L : Language.{u, v}} {Var : Type w} {s : PhraseSort}
+    (φ : Closed (signature L Var) s) : quote s (denote φ) = φ :=
+  quote_denote_aux φ
+
+/-- Closed phrases of each sort correspond one-to-one to terms and equations. -/
+def denoteEquiv (L : Language.{u, v}) (Var : Type w) (s : PhraseSort) :
+    Closed (signature L Var) s ≃ Denotation L Var s where
+  toFun := denote
+  invFun := quote s
+  left_inv := quote_denote
+  right_inv := denote_quote s
+
+/-- The syntactic presentation of equational logic is isomorphic to `consequenceSystem`: theories
+correspond through the image under `denote`, and queries through `denote`. -/
+def isomorphism (L : Language.{u, v}) (Var : Type w) :
+    (syntacticLogic L Var).toConsequenceSystem.Isomorphism (consequenceSystem L Var) where
+  onTheory :=
+    { toFun := fun T => denote '' T.1
+      invFun := fun E => ⟨quote .equation '' E, trivial⟩
+      left_inv := fun T => by
+        apply Subtype.ext
+        change quote .equation '' (denote '' T.1) = T.1
+        ext φ
+        constructor
+        · rintro ⟨_, ⟨ψ, hψ, rfl⟩, rfl⟩
+          exact (congrArg (· ∈ T.1) (quote_denote ψ)).mpr hψ
+        · intro h
+          exact ⟨denote φ, ⟨φ, h, rfl⟩, quote_denote φ⟩
+      right_inv := fun E => by
+        change denote '' (quote .equation '' E) = E
+        ext e
+        constructor
+        · rintro ⟨_, ⟨d, hd, rfl⟩, rfl⟩
+          exact (congrArg (fun x : Equation L Var => x ∈ (show Set (Equation L Var) from E))
+            (denote_quote .equation d)).mpr hd
+        · intro h
+          exact ⟨quote .equation e, ⟨e, h, rfl⟩, denote_quote .equation e⟩ }
+  onQuery := denoteEquiv L Var .equation
+  entails_iff _ _ := Iff.rfl
+
 /-- Each constructor of the syntax without variables becomes the same constructor of the syntax
 with variables in `Var`, applied to its arguments. -/
 def groundTranslation (L : Language.{u, v}) (Var : Type w) :
@@ -140,5 +242,34 @@ def localOfGround (L : Language.{u, v}) (Var : Type w) :
         Equation.relabel Empty.elim (denote q) := denote_apply Var q
     exact (Iff.of_eq (congrArg₂ (consequenceSystem L Var).Entails himage hq)).trans
       ((ofGround L Var).entails_iff (denote (s := .equation) '' T) (denote (s := .equation) q))
+
+/-- The local embedding of ground equations corresponds to `ofGround` under the isomorphisms of
+the two presentations: the square of embeddings commutes. -/
+theorem isomorphism_trans_ofGround_agrees (L : Language.{u, v}) (Var : Type w) :
+    ((isomorphism L Empty).toEmbedding.trans (ofGround L Var)).Agrees
+      ((localOfGround L Var).toEmbedding.trans (isomorphism L Var).toEmbedding) := by
+  have himage : ∀ T : (syntacticLogic L Empty).toConsequenceSystem.Theory,
+      Equation.relabel Empty.elim '' (denote '' T.1) =
+        denote '' ((fun φ => ((groundTranslation L Var).apply φ).castSort rfl) '' T.1) := by
+    intro T
+    ext e
+    constructor
+    · rintro ⟨_, ⟨φ, hφ, rfl⟩, rfl⟩
+      exact ⟨_, ⟨φ, hφ, rfl⟩, denote_apply Var φ⟩
+    · rintro ⟨_, ⟨φ, hφ, rfl⟩, rfl⟩
+      exact ⟨denote φ, ⟨φ, hφ, rfl⟩, (denote_apply Var φ).symm⟩
+  refine ⟨fun T q => ?_, fun T q => ?_⟩
+  · show (consequenceSystem L Var).Entails (Equation.relabel Empty.elim '' (denote '' T.1)) q ↔
+      (consequenceSystem L Var).Entails
+        (denote '' ((fun φ => ((groundTranslation L Var).apply φ).castSort rfl) '' T.1)) q
+    rw [himage T]
+    exact Iff.rfl
+  · show (consequenceSystem L Var).Entails T
+        (Equation.relabel Empty.elim (denote (s := .equation) q)) ↔
+      (consequenceSystem L Var).Entails T
+        (denote (((groundTranslation L Var).apply q).castSort rfl))
+    have hq : denote (((groundTranslation L Var).apply q).castSort rfl) =
+        Equation.relabel Empty.elim (denote (s := .equation) q) := denote_apply Var q
+    rw [hq]
 
 end Cslib.Logic.Equational
