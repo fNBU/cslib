@@ -95,6 +95,31 @@ def groundTranslation (L : Language.{u, v}) (Var : Type w) :
     | .func f => Phrase.con (S := signature L Var) (Constructor.func f) fun i => .hole ⟨i, rfl⟩
     | .equation => Phrase.con (S := signature L Var) Constructor.equation fun b => .hole ⟨b, rfl⟩
 
+/-- Rename the variables of a denotation by the empty map. -/
+def relabelDenotation (L : Language.{u, v}) (Var : Type w) :
+    (s : PhraseSort) → Denotation L Empty s → Denotation L Var s
+  | .term, t => t.relabel Empty.elim
+  | .equation, e => e.relabel Empty.elim
+
+theorem denote_apply {L : Language.{u, v}} (Var : Type w) :
+    ∀ {s : PhraseSort} (φ : Closed (signature L Empty) s),
+      denote ((groundTranslation L Var).apply φ) = relabelDenotation L Var s (denote φ)
+  | _, .hole h => h.elim
+  | _, .con (Constructor.var x) _ => x.elim
+  | _, .con (Constructor.func f) args => by
+    change Language.Term.func f _ = Language.Term.relabel Empty.elim (Language.Term.func f _)
+    simp only [Language.Term.relabel]
+    congr 1
+    funext i
+    exact denote_apply Var (args i)
+  | _, .con Constructor.equation args => by
+    change (⟨_, _⟩ : Equation L Var) = Equation.relabel Empty.elim ⟨_, _⟩
+    simp only [Equation.relabel]
+    have h0 := denote_apply Var (args false)
+    have h1 := denote_apply Var (args true)
+    simp only [relabelDenotation] at h0 h1
+    exact congrArg₂ Equation.mk h0 h1
+
 /-- Ground equations embed locally in equations with variables. -/
 def localOfGround (L : Language.{u, v}) (Var : Type w) :
     LocalEmbedding (syntacticLogic L Empty) (syntacticLogic L Var) where
@@ -103,6 +128,17 @@ def localOfGround (L : Language.{u, v}) (Var : Type w) :
   onSort_query := rfl
   isTheory_image _ _ := trivial
   entails_iff T q _ := by
-    sorry
+    have himage : denote '' ((fun φ => ((groundTranslation L Var).apply φ).castSort rfl) '' T) =
+        Equation.relabel Empty.elim '' (denote '' T) := by
+      ext e
+      constructor
+      · rintro ⟨_, ⟨φ, hφ, rfl⟩, rfl⟩
+        exact ⟨denote φ, ⟨φ, hφ, rfl⟩, (denote_apply Var φ).symm⟩
+      · rintro ⟨_, ⟨φ, hφ, rfl⟩, rfl⟩
+        exact ⟨_, ⟨φ, hφ, rfl⟩, denote_apply Var φ⟩
+    have hq : denote (((groundTranslation L Var).apply q).castSort rfl) =
+        Equation.relabel Empty.elim (denote q) := denote_apply Var q
+    exact (Iff.of_eq (congrArg₂ (consequenceSystem L Var).Entails himage hq)).trans
+      ((ofGround L Var).entails_iff (denote (s := .equation) '' T) (denote (s := .equation) q))
 
 end Cslib.Logic.Equational
