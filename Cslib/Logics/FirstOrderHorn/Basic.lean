@@ -97,6 +97,36 @@ def Atom.subst {β : Type*} (σ : Var → L.Term β) (a : Atom L Var) : Atom L �
 def GroundAtom.toHerbrand (g : GroundAtom L) : HerbrandAtom L :=
   ⟨g.arity, g.rel, fun i => (g.args i).relabel Empty.elim⟩
 
+
+theorem term_subst_subst {α β γ : Type*} (t : L.Term α) (σ : α → L.Term β) (τ : β → L.Term γ) :
+    (t.subst σ).subst τ = t.subst (fun v => (σ v).subst τ) := by
+  induction t with
+  | var v => rfl
+  | func f ts ih => simp only [FirstOrder.Language.Term.subst, ih]
+
+theorem term_subst_relabel {α β γ : Type*} (t : L.Term α) (f : α → β) (τ : β → L.Term γ) :
+    (t.relabel f).subst τ = t.subst (fun v => τ (f v)) := by
+  induction t with
+  | var v => rfl
+  | func g ts ih => simp only [FirstOrder.Language.Term.subst, FirstOrder.Language.Term.relabel, ih]
+
+theorem term_relabel_subst {α β γ : Type*} (t : L.Term α) (σ : α → L.Term β) (f : β → γ) :
+    (t.subst σ).relabel f = t.subst (fun v => (σ v).relabel f) := by
+  induction t with
+  | var v => rfl
+  | func g ts ih => simp only [FirstOrder.Language.Term.subst, FirstOrder.Language.Term.relabel, ih]
+
+theorem term_subst_var {α : Type*} (t : L.Term α) : t.subst FirstOrder.Language.Term.var = t := by
+  induction t with
+  | var v => rfl
+  | func g ts ih => simp only [FirstOrder.Language.Term.subst, ih]
+
+theorem term_subst_empty {β : Type*} (t : L.Term Empty) (σ : Empty → L.Term β) :
+    t.subst σ = t.relabel Empty.elim := by
+  induction t with
+  | var v => exact v.elim
+  | func g ts ih => simp only [FirstOrder.Language.Term.subst, FirstOrder.Language.Term.relabel, ih]
+
 namespace Program
 
 /-- The Herbrand models: sets of atoms over the Herbrand universe closed under every instance of
@@ -128,7 +158,13 @@ def entailmentSystem (L : Language.{u, v}) (Var : Type w) : EntailmentSystem whe
 /-- Entailment is derivability. -/
 theorem entails_iff_derives (P : Program L Var) (g : GroundAtom L) :
     (entailmentSystem L Var).Entails P g ↔ P.Derives g.toHerbrand := by
-  sorry
+  constructor
+  · intro h
+    exact h {a | P.Derives a} fun r hr σ hb => Program.Derives.rule hr σ hb
+  · intro h M hM
+    generalize g.toHerbrand = a at h
+    induction h with
+    | rule hr σ _ ih => exact hM _ hr σ ih
 
 /-- When `L` has a closed term, the additional constant of the Herbrand universe does not change
 entailment: a ground atom is entailed exactly when it belongs to every set of ground atoms closed
@@ -136,6 +172,41 @@ under instances by closed terms of `L`. -/
 theorem entails_iff_forall_mem_closedModels [Nonempty (L.Term Empty)] (P : Program L Var)
     (g : GroundAtom L) :
     (entailmentSystem L Var).Entails P g ↔ ∀ M ∈ P.closedModels, g ∈ M := by
-  sorry
+  have key : ∀ (σ : Var → L.Term Empty) (b : Atom L Var),
+      GroundAtom.toHerbrand (b.subst σ) = b.subst (fun v => (σ v).relabel Empty.elim) := by
+    intro σ b
+    simp only [GroundAtom.toHerbrand, Atom.subst]
+    congr 1
+    funext i
+    exact (term_relabel_subst _ _ _).trans (by simp only [])
+  constructor
+  · intro h M hM
+    obtain ⟨c⟩ := ‹Nonempty (L.Term Empty)›
+    let φ : Unit → L.Term Empty := fun _ => c
+    let N : Set (HerbrandAtom L) := {a | a.subst φ ∈ M}
+    have hN : N ∈ P.models := by
+      intro r hr σ hb
+      have := hM r hr (fun v => (σ v).subst φ) (fun b hb' => by
+        have := hb b hb'
+        simp only [N, Set.mem_ofPred_eq, Atom.subst, term_subst_subst] at this ⊢
+        exact this)
+      simp only [N, Set.mem_ofPred_eq, Atom.subst, term_subst_subst] at this ⊢
+      exact this
+    have := h N hN
+    simp only [N, Set.mem_ofPred_eq, GroundAtom.toHerbrand, Atom.subst, term_subst_relabel] at this
+    convert this using 1
+    cases g with
+    | mk n r a =>
+      congr 1
+      funext i
+      rw [term_subst_empty, ← term_subst_empty (σ := FirstOrder.Language.Term.var)]
+      exact (term_subst_var _).symm
+  · intro h M hM
+    have := h {g | g.toHerbrand ∈ M} (by
+      intro r hr σ hb
+      change GroundAtom.toHerbrand _ ∈ M
+      rw [key]
+      exact hM r hr _ (fun b hb' => by simpa [key] using hb b hb'))
+    exact this
 
 end Cslib.Logic.FirstOrderHorn
