@@ -295,6 +295,7 @@ public import Cslib.Logics.FunctionFreeHorn.FirstOrderEmbedding
 public import Cslib.Logics.FunctionFreeHorn.FirstOrderHornEmbedding
 public import Cslib.Logics.FunctionFreeHorn.HornComposition
 public import Cslib.Logics.FunctionFreeHorn.LeastModel
+public import Cslib.Logics.FunctionFreeHorn.Match
 public import Cslib.Logics.FunctionFreeHorn.SemiNaive
 public import Cslib.Logics.HML.Basic
 public import Cslib.Logics.HigherOrder.Basic

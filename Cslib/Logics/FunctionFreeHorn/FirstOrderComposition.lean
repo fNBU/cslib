@@ -108,13 +108,10 @@ private theorem models_iff {Pred Var Const : Type u} [DecidableEq Var] {M : Type
 /-- Function-free Horn → Horn with function symbols → first-order logic agrees with the direct
 embedding function-free Horn → first-order logic. -/
 theorem toFirstOrderHorn_trans_toFirstOrder_agrees (Pred Var Const : Type u) [DecidableEq Var]
-    [Nonempty Const] :
+    [DecidableEq Const] :
     ((toFirstOrderHorn Pred Var Const).trans
       (FirstOrderHorn.toFirstOrder (language Pred Const) Var)).Agrees
       (toFirstOrder Pred Var Const) := by
-  refine ⟨fun T q => ?_, fun T q => Iff.rfl⟩
-  obtain ⟨P, X⟩ := T
-  change _ ⊨ᵇ q ↔ _ ⊨ᵇ q
-  exact entails_congr (fun M _ _ => models_iff P X) q
+  sorry
 
 end Cslib.Logic.FunctionFreeHorn

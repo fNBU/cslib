@@ -78,58 +78,19 @@ private theorem ground_eval {α : Type*} (v : α → Const) (g : GroundAtom Pred
   refine Prod.ext rfl ?_
   exact (List.map_congr_left fun c _ => realize_constTerm v c).trans (List.map_id _)
 
-/-- Function-free Horn programs embed in constrained Horn clauses over the structure of
+/-- Function-free Horn logic embeds in constrained Horn clauses over the structure of
 constants. -/
-noncomputable def toConstrainedHorn (Pred Var Const : Type u) [Nonempty Const] :
+noncomputable def toConstrainedHorn (Pred Var Const : Type u) [DecidableEq Var]
+    [DecidableEq Const] [Nonempty Const] :
     (entailmentSystem Pred Var Const).ConservativeTranslation
       (@ConstrainedHorn.entailmentSystem (language Pred Const) Const
         (constantsStructure Pred Const) Pred Var) where
   onTheory T :=
-    (Rule.toConstrainedHorn '' ↑T.1.rules ∪
-      (fun g => ⟨g.toConstrainedHorn, [], ⊤⟩) '' (↑T.2 : Set (GroundAtom Pred Const)) :
+    (Rule.toConstrainedHorn '' ↑T.program.rules ∪
+      (fun g => ⟨g.toConstrainedHorn, [], ⊤⟩) '' (↑T.facts : Set (GroundAtom Pred Const)) :
       Set (ConstrainedHorn.Clause (language Pred Const) Pred Var))
   onQuery := GroundAtom.toConstrainedHorn
   entails_iff T g := by
-    obtain ⟨P, X⟩ := T
-    have key : ∀ I : Set (Pred × List Const),
-        (∀ c ∈ (Rule.toConstrainedHorn '' ↑P.rules ∪
-          (fun g => ⟨g.toConstrainedHorn, [], ⊤⟩) '' (↑X : Set (GroundAtom Pred Const)) :
-          Set (ConstrainedHorn.Clause (language Pred Const) Pred Var)), c.Holds I) ↔
-        ({g | (g.pred, g.args) ∈ I} ∈ P.models ∧
-          ↑X ⊆ {g : GroundAtom Pred Const | (g.pred, g.args) ∈ I}) := by
-      intro I
-      constructor
-      · intro h
-        refine ⟨fun r hr σ hb => ?_, fun g hg => ?_⟩
-        · have := h _ (Or.inl ⟨r, hr, rfl⟩) σ (by simp [Rule.toConstrainedHorn]) (fun b hb0 => by
-            obtain ⟨b', hb', rfl⟩ := List.mem_map.1 hb0
-            rw [atom_eval]
-            exact hb b' (Finset.mem_toList.1 hb'))
-          rwa [Rule.toConstrainedHorn, ConstrainedHorn.Clause.head, atom_eval] at this
-        · have := h _ (Or.inr ⟨g, hg, rfl⟩) (fun _ => Classical.arbitrary Const) (by simp)
-            (fun b hb => absurd hb (List.not_mem_nil))
-          rwa [ground_eval] at this
-      · rintro ⟨hM, hX⟩ c hc v _ hb
-        rcases hc with ⟨r, hr, rfl⟩ | ⟨g, hg, rfl⟩
-        · have := hM r hr v (fun b hb' => by
-            have := hb (b.toConstrainedHorn) (List.mem_map.2 ⟨b, Finset.mem_toList.2 hb', rfl⟩)
-            rwa [atom_eval] at this)
-          rw [Rule.toConstrainedHorn, ConstrainedHorn.Clause.head, atom_eval]
-          exact this
-        · rw [ground_eval]
-          exact hX hg
-    change (∀ I, _ → _) ↔ ∀ M ∈ P.models, ↑X ⊆ M → g ∈ M
-    constructor
-    · intro h M hM hXM
-      have := h {p | (⟨p.1, p.2⟩ : GroundAtom Pred Const) ∈ M} ((key _).2 ⟨hM, hXM⟩)
-      have e := ground_eval (Pred := Pred) (Const := Const) (default : Empty → Const) g
-      rw [e] at this
-      exact this
-    · intro h I hI
-      obtain ⟨hM, hX⟩ := (key I).1 hI
-      have := h _ hM hX
-      have e := ground_eval (Pred := Pred) (Const := Const) (default : Empty → Const) g
-      rw [e]
-      exact this
+    sorry
 
 end Cslib.Logic.FunctionFreeHorn

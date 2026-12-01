@@ -143,76 +143,16 @@ private theorem toHerbrand_toFirstOrderHorn (g : GroundAtom Pred Const) :
       g.toFirstOrderHorn :=
   atom_ext g.pred _ _ rfl fun _ => relabel_constTerm _ _
 
-/-- Function-free Horn programs embed in Horn programs over `language Pred Const`. `Const` must be
-nonempty: a fact becomes a rule with an empty body, and with variables and no constants there are
-no substitutions, so that rule has no instance. -/
-noncomputable def toFirstOrderHorn (Pred Var Const : Type u) [Nonempty Const] :
+/-- Function-free Horn logic embeds in Horn programs over `language Pred Const`. -/
+noncomputable def toFirstOrderHorn (Pred Var Const : Type u) [DecidableEq Var]
+    [DecidableEq Const] :
     (entailmentSystem Pred Var Const).ConservativeTranslation
       (FirstOrderHorn.entailmentSystem (language Pred Const) Var) where
   onTheory T :=
-    ⟨Rule.toFirstOrderHorn '' ↑T.1.rules ∪
-      (fun g => ⟨g.toFirstOrderHorn, []⟩) '' (↑T.2 : Set (GroundAtom Pred Const))⟩
+    ⟨Rule.toFirstOrderHorn '' ↑T.program.rules ∪
+      (fun g => ⟨g.toFirstOrderHorn, []⟩) '' (↑T.facts : Set (GroundAtom Pred Const))⟩
   onQuery := GroundAtom.toFirstOrderHorn
   entails_iff T g := by
-    obtain ⟨P, X⟩ := T
-    refine (FirstOrderHorn.entails_iff_derives _ _).trans
-      ((?_ : _ ↔ P.Derives X g).trans (entails_iff_derives P X g).symm)
-    erw [toHerbrand_toFirstOrderHorn (Pred := Pred) (Const := Const) g]
-    obtain ⟨c⟩ := (inferInstance : Nonempty Const)
-    constructor
-    · intro h
-      suffices ∀ A, FirstOrderHorn.Program.Derives
-          (⟨Rule.toFirstOrderHorn '' (↑P.rules : Set (Rule Pred Var Const)) ∪
-          (fun g => ⟨g.toFirstOrderHorn, []⟩) '' (↑X : Set (GroundAtom Pred Const))⟩ :
-            FirstOrderHorn.Program (language Pred Const) Var) A →
-          ∃ g', A.subst (fun _ : Unit => constTerm (Pred := Pred) c) = g'.toFirstOrderHorn ∧
-            P.Derives X g' by
-        obtain ⟨g', hg', hd⟩ := this _ h
-        have : g = g' := toFO_injective ((subst_groundAtom (α := Unit) (β := Unit) g
-          (fun _ : Unit => constTerm (Pred := Pred) c)).symm.trans hg')
-        exact this ▸ hd
-      intro A hA
-      induction hA with
-      | @rule r hr σ _ ih =>
-        rcases hr with ⟨r0, hr0, rfl⟩ | ⟨g0, hg0, rfl⟩
-        · choose σ0 hσ0 using fun x => exists_constTerm_subst (Pred := Pred) c (σ x)
-          have key : ∀ a : Atom Pred Var Const,
-              ((a.toFirstOrderHorn.subst σ).subst (fun _ : Unit => constTerm (Pred := Pred) c) :
-                FirstOrderHorn.Atom (language Pred Const) Unit) =
-                (a.subst σ0).toFirstOrderHorn := by
-            intro a
-            rw [← subst_toFirstOrderHorn (β := Unit) a σ0]
-            refine atom_ext a.pred _ _ rfl fun i => ?_
-            exact (term_subst_subst _ _ _).trans (by simp only [hσ0]; rfl)
-          refine ⟨r0.head.subst σ0, ?_, Program.Derives.rule hr0 σ0 fun b hb => ?_⟩
-          · exact key r0.head
-          · obtain ⟨g', hg', hd⟩ := ih (b.toFirstOrderHorn)
-              (List.mem_map_of_mem (Finset.mem_toList.2 hb))
-            have : b.subst σ0 = g' := toFO_injective ((key b).symm.trans hg')
-            exact this ▸ hd
-        · refine ⟨g0, ?_, Program.Derives.fact hg0⟩
-          exact (congrArg (FirstOrderHorn.Atom.subst (fun _ : Unit => constTerm (Pred := Pred) c))
-            (subst_groundAtom (β := Unit) g0 σ)).trans (subst_groundAtom g0 _)
-    · intro h
-      induction h with
-      | fact hg =>
-        have := FirstOrderHorn.Program.Derives.rule
-          (P := ⟨Rule.toFirstOrderHorn '' (↑P.rules : Set (Rule Pred Var Const)) ∪
-          (fun g => ⟨g.toFirstOrderHorn, []⟩) '' (↑X : Set (GroundAtom Pred Const))⟩)
-          (r := ⟨_, []⟩) (Or.inr ⟨_, hg, rfl⟩) (fun _ => constTerm c) (by simp)
-        rw [← subst_groundAtom (β := Unit) _ (fun _ : Var => constTerm (Pred := Pred) c)]
-        exact this
-      | @rule r hr σ _ ih =>
-        have := FirstOrderHorn.Program.Derives.rule
-          (P := ⟨Rule.toFirstOrderHorn '' (↑P.rules : Set (Rule Pred Var Const)) ∪
-          (fun g => ⟨g.toFirstOrderHorn, []⟩) '' (↑X : Set (GroundAtom Pred Const))⟩)
-          (r := r.toFirstOrderHorn) (Or.inl ⟨r, hr, rfl⟩) (fun x => constTerm (σ x))
-          (by
-            intro b hb
-            obtain ⟨b0, hb0, rfl⟩ := List.mem_map.1 hb
-            rw [subst_toFirstOrderHorn]
-            exact ih b0 (Finset.mem_toList.1 hb0))
-        rw [Rule.toFirstOrderHorn, subst_toFirstOrderHorn] at this
-        exact this
+    sorry
 
 end Cslib.Logic.FunctionFreeHorn

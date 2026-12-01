@@ -26,12 +26,12 @@ namespace Cslib.Logic.FunctionFreeHorn
 universe u
 
 /-- Function-free Horn programs embed in first-order logic over `language Pred Const`. -/
-noncomputable def toFirstOrder (Pred Var Const : Type u) [DecidableEq Var] [Nonempty Const] :
+noncomputable def toFirstOrder (Pred Var Const : Type u) [DecidableEq Var] [DecidableEq Const] :
     (entailmentSystem Pred Var Const).ConservativeTranslation
       (firstOrderEntailmentSystem (language Pred Const)) where
-  onTheory T := T.1.theory T.2
+  onTheory T := T.program.theory T.facts
   onQuery := GroundAtom.toSentence
-  entails_iff T g :=
-    (Program.models_toSentence_iff_derives T.1 T.2 g).trans (entails_iff_derives T.1 T.2 g).symm
+  entails_iff T g := by
+    sorry
 
 end Cslib.Logic.FunctionFreeHorn

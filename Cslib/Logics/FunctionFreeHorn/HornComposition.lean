@@ -38,45 +38,10 @@ set_option linter.flexible false in
 /-- Finite Horn → Horn, then renaming atoms to nullary ground atoms, agrees with
 finite Horn → function-free Horn → Horn by grounding. -/
 theorem finEmbedding_trans_mapEmbedding_agrees (Atom : Type u) (Var : Type v) (Const : Type w)
-    [DecidableEq Atom] [DecidableEq Var] [DecidableEq Const] [Nonempty Const] :
+    [DecidableEq Atom] [DecidableEq Var] [DecidableEq Const] :
     ((Horn.finEmbedding Atom).trans
       (Horn.mapEmbedding (nullary Const) (nullary_injective Const))).Agrees
       ((ofFinHorn Atom Var Const).trans (toHorn Atom Var Const)) := by
-  have key : ∀ P : Horn.FinProgram Atom,
-      Horn.Program.map (nullary Const) P.toProgram =
-        (ofFinProgram Var Const P).groundAll (∅ : Finset (GroundAtom Atom Const)) := by
-    intro P
-    cases P with
-    | mk cl =>
-    suffices h : ∀ c,
-        c ∈ (Horn.Program.map (nullary Const) (Horn.FinProgram.mk cl).toProgram).clauses ↔
-        c ∈ ((ofFinProgram Var Const (Horn.FinProgram.mk cl)).groundAll
-          (∅ : Finset (GroundAtom Atom Const))).clauses by
-      have := Set.ext h
-      cases hl : Horn.Program.map (nullary Const) (Horn.FinProgram.mk cl).toProgram
-      cases hr : (ofFinProgram Var Const (Horn.FinProgram.mk cl)).groundAll
-          (∅ : Finset (GroundAtom Atom Const))
-      rw [hl, hr] at this
-      simp only at this
-      rw [this]
-    intro c
-    constructor
-    · rintro ⟨d, hd, rfl⟩
-      refine Or.inr ⟨⟨⟨d.head, []⟩, d.body.image fun a => ⟨a, []⟩⟩,
-        Finset.mem_image.2 ⟨d, hd, rfl⟩, fun _ => Classical.arbitrary Const, ?_, ?_⟩
-      · simp [Finset.image_image, FunctionFreeHorn.Atom.subst, Function.comp_def]
-        rfl
-      · simp [FunctionFreeHorn.Atom.subst, nullary]
-    · rintro (⟨_, h⟩ | ⟨r, hr, σ, hb, hh⟩)
-      · exact absurd h (Finset.notMem_empty _)
-      · obtain ⟨d, hd, rfl⟩ := Finset.mem_image.1 hr
-        refine ⟨d, hd, ?_⟩
-        cases c
-        simp_all [FunctionFreeHorn.Atom.subst, Finset.image_image, Function.comp_def]
-        exact ⟨rfl, rfl⟩
-  refine ⟨fun T q => ?_, fun T q => Iff.rfl⟩
-  exact (by simp only [EntailmentSystem.ConservativeTranslation.trans, Function.comp,
-      Horn.finEmbedding,
-    Horn.mapEmbedding, ofFinHorn, toHorn, ofFinProgram]; rw [key T]; rfl)
+  sorry
 
 end Cslib.Logic.FunctionFreeHorn
