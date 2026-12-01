@@ -275,6 +275,7 @@ public import Cslib.Languages.StatefulProcesses.Network
 public import Cslib.Logics.BTL.Basic
 public import Cslib.Logics.FunctionFreeHorn.Automata
 public import Cslib.Logics.FunctionFreeHorn.Basic
+public import Cslib.Logics.FunctionFreeHorn.Coalgebra
 public import Cslib.Logics.FunctionFreeHorn.FirstOrder
 public import Cslib.Logics.FunctionFreeHorn.LeastModel
 public import Cslib.Logics.FunctionFreeHorn.SemiNaive
@@ -298,6 +299,7 @@ public import Cslib.Logics.Propositional.Defs
 public import Cslib.Logics.Propositional.Horn.AutomatonCoalgebra
 public import Cslib.Logics.Propositional.Horn.Closure
 public import Cslib.Logics.Propositional.Horn.Coalgebra
+public import Cslib.Logics.Propositional.Horn.FiniteCoalgebra
 public import Cslib.Logics.Propositional.Horn.NaiveEvaluation
 public import Cslib.Logics.Propositional.NaturalDeduction.Basic
 public import Cslib.Logics.Propositional.NaturalDeduction.Theory
