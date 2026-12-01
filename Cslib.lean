@@ -20,6 +20,7 @@ public import Cslib.Algorithms.Lean.TimeM
 public import Cslib.Algorithms.StatefulProcesses.DiffieHellman.Basic
 public import Cslib.Computability.Automata.Acceptors.Acceptor
 public import Cslib.Computability.Automata.Acceptors.OmegaAcceptor
+public import Cslib.Computability.Automata.Coalgebra
 public import Cslib.Computability.Automata.DA.Basic
 public import Cslib.Computability.Automata.DA.Buchi
 public import Cslib.Computability.Automata.DA.Congr
@@ -272,6 +273,11 @@ public import Cslib.Languages.Mech.LocalComputation
 public import Cslib.Languages.StatefulProcesses.Basic
 public import Cslib.Languages.StatefulProcesses.Network
 public import Cslib.Logics.BTL.Basic
+public import Cslib.Logics.FunctionFreeHorn.Automata
+public import Cslib.Logics.FunctionFreeHorn.Basic
+public import Cslib.Logics.FunctionFreeHorn.FirstOrder
+public import Cslib.Logics.FunctionFreeHorn.LeastModel
+public import Cslib.Logics.FunctionFreeHorn.SemiNaive
 public import Cslib.Logics.HML.Basic
 public import Cslib.Logics.LinearLogic.CLL.Basic
 public import Cslib.Logics.LinearLogic.CLL.CutElimination
@@ -289,6 +295,10 @@ public import Cslib.Logics.Modal.Unimodal.Cube
 public import Cslib.Logics.Modal.Unimodal.Lean.Basic
 public import Cslib.Logics.Modal.Unimodal.Lean.SMul
 public import Cslib.Logics.Propositional.Defs
+public import Cslib.Logics.Propositional.Horn.AutomatonCoalgebra
+public import Cslib.Logics.Propositional.Horn.Closure
+public import Cslib.Logics.Propositional.Horn.Coalgebra
+public import Cslib.Logics.Propositional.Horn.NaiveEvaluation
 public import Cslib.Logics.Propositional.NaturalDeduction.Basic
 public import Cslib.Logics.Propositional.NaturalDeduction.Theory
 public import Cslib.MachineLearning.PACLearning.Defs
