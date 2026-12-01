@@ -30,8 +30,8 @@ Local (each constructor has a template):
 - equational theories → Horn with equality (`HornEquality.localOfEquational`)
 - Horn with function symbols → Horn with equality (`HornEquality.localOfFirstOrderHorn`)
 - Horn with equality → first-order logic (`FirstOrderLogic.localOfHornEquality`), provided
-  first-order theories are sets of formulas whose free variables are read as universally quantified; with
-  sentences only, the closure of a rule depends on which variables occur in it
+  first-order theories are sets of formulas whose free variables are read as universally quantified;
+  with sentences only, the closure of a rule depends on which variables occur in it
 - constrained Horn clauses → first-order logic modulo theories (`Modulo.localOfConstrainedHorn`),
   with the same proviso
 - first-order logic → first-order logic modulo theories (`Modulo.localOfFirstOrder`)
@@ -156,8 +156,8 @@ def FirstOrderLogic.syntacticLogic (Function Relation Var : Type u) :
     SyntacticLogic.{0, u} :=
   sorry
 
-/-- First-order logic modulo theories. The syntax of `FirstOrderLogic.syntacticLogic`, with the symbols
-split into fixed and free ones. -/
+/-- First-order logic modulo theories. The syntax of `FirstOrderLogic.syntacticLogic`, with the
+symbols split into fixed and free ones. -/
 def Modulo.syntacticLogic (Function Relation Pred Var : Type u) : SyntacticLogic.{0, u} :=
   sorry
 
