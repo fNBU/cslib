@@ -21,6 +21,9 @@ about `A` has an encoding in `B` with the same answer.
 - `ConsequenceSystem.Embedding` : a translation that preserves and reflects entailment.
 - `ConsequenceSystem.Embedding.refl`, `ConsequenceSystem.Embedding.trans` : identity and
   composition.
+- `ConsequenceSystem.Embedding.Agrees` : two embeddings with the same source and target translate
+  every theory to theories with the same consequences, and every query to queries with the same
+  entailing theories. This is the sense in which a triangle of embeddings commutes.
 -/
 
 @[expose] public section
@@ -66,6 +69,13 @@ def trans {A : ConsequenceSystem.{u, v}} {B : ConsequenceSystem.{u', v'}}
   onTheory := g.onTheory ∘ f.onTheory
   onQuery := g.onQuery ∘ f.onQuery
   entails_iff T q := (g.entails_iff _ _).trans (f.entails_iff T q)
+
+/-- `f` and `g` agree: the translations of a theory entail the same queries, and the translations
+of a query are entailed by the same theories. -/
+def Agrees {A : ConsequenceSystem.{u, v}} {B : ConsequenceSystem.{u', v'}} (f g : A.Embedding B) :
+    Prop :=
+  (∀ T q, B.Entails (f.onTheory T) q ↔ B.Entails (g.onTheory T) q) ∧
+    ∀ T q, B.Entails T (f.onQuery q) ↔ B.Entails T (g.onQuery q)
 
 end Embedding
 
