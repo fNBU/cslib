@@ -259,12 +259,12 @@ theorem isomorphism_trans_ofGround_agrees (L : Language.{u, v}) (Var : Type w) :
     · rintro ⟨_, ⟨φ, hφ, rfl⟩, rfl⟩
       exact ⟨denote φ, ⟨φ, hφ, rfl⟩, (denote_apply Var φ).symm⟩
   refine ⟨fun T q => ?_, fun T q => ?_⟩
-  · show (consequenceSystem L Var).Entails (Equation.relabel Empty.elim '' (denote '' T.1)) q ↔
+  · change (consequenceSystem L Var).Entails (Equation.relabel Empty.elim '' (denote '' T.1)) q ↔
       (consequenceSystem L Var).Entails
         (denote '' ((fun φ => ((groundTranslation L Var).apply φ).castSort rfl) '' T.1)) q
     rw [himage T]
     exact Iff.rfl
-  · show (consequenceSystem L Var).Entails T
+  · change (consequenceSystem L Var).Entails T
         (Equation.relabel Empty.elim (denote (s := .equation) q)) ↔
       (consequenceSystem L Var).Entails T
         (denote (((groundTranslation L Var).apply q).castSort rfl))
