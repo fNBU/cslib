@@ -112,6 +112,9 @@ theorem toFirstOrderHorn_trans_toFirstOrder_agrees (Pred Var Const : Type u) [De
     ((toFirstOrderHorn Pred Var Const).trans
       (FirstOrderHorn.toFirstOrder (language Pred Const) Var)).Agrees
       (toFirstOrder Pred Var Const) := by
-  sorry
+  refine ⟨fun T q => ?_, fun T q => Iff.rfl⟩
+  obtain ⟨P, X⟩ := T
+  change _ ⊨ᵇ q ↔ _ ⊨ᵇ q
+  exact entails_congr (fun M _ _ => models_iff P X) q
 
 end Cslib.Logic.FunctionFreeHorn

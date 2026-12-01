@@ -105,7 +105,35 @@ def toHorn (Pred : Type u) (Var : Type v) (Const : Type w) [DecidableEq Var]
   onTheory T := T.program.matchGroundAll T.facts
   onQuery := id
   entails_iff T g := by
-    sorry
+    classical
+    have key : ∀ I : Set (GroundAtom Pred Const),
+        I ∈ (T.program.matchGroundAll T.facts).models ↔
+          I ∈ T.program.matchModels ∧ ↑T.facts ⊆ I := by
+      intro I
+      constructor
+      · intro h
+        refine ⟨fun r hr σ hbody g hg => ?_, fun x hx => ?_⟩
+        · choose w hwI hwm using hbody
+          let c : Horn.DefiniteClause (GroundAtom Pred Const) :=
+            ⟨r.body.attach.image fun b => w b.1 b.2, g⟩
+          refine h c (Or.inr ⟨r, hr, σ, hg, fun b hb => ⟨w b hb, ?_, hwm b hb⟩, ?_⟩) ?_
+          · exact Finset.mem_image.2 ⟨⟨b, hb⟩, Finset.mem_attach _ _, rfl⟩
+          · intro g' hg'
+            obtain ⟨b, -, rfl⟩ := Finset.mem_image.1 hg'
+            exact ⟨b.1, b.2, hwm b.1 b.2⟩
+          · intro g' hg'
+            obtain ⟨b, -, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hg')
+            exact hwI b.1 b.2
+        · exact h ⟨∅, x⟩ (Or.inl ⟨rfl, hx⟩) (by simp)
+      · rintro ⟨hM, hX⟩ c hc hsub
+        rcases hc with ⟨hb, hh⟩ | ⟨r, hr, σ, hhead, hall, hex⟩
+        · exact hX hh
+        · exact hM r hr σ (fun b hb => by
+            obtain ⟨g, hg, hm⟩ := hall b hb
+            exact ⟨g, hsub hg, hm⟩) c.head hhead
+    change (∀ I ∈ (T.program.matchGroundAll T.facts).models, g ∈ I) ↔ _
+    exact ⟨fun h M hM hX => h M ((key M).2 ⟨hM, hX⟩),
+      fun h I hI => h I ((key I).1 hI).1 ((key I).1 hI).2⟩
 
 end
 
@@ -119,7 +147,10 @@ def ofFinProgram {Atom : Type u} (Var : Type v) (Const : Type w) [DecidableEq At
 theorem ofFinProgram_safe {Atom : Type u} (Var : Type v) (Const : Type w) [DecidableEq Atom]
     [DecidableEq Var] [DecidableEq Const] (P : Horn.FinProgram Atom) :
     (ofFinProgram Var Const P).Safe := by
-  sorry
+  intro r hr
+  obtain ⟨c, -, rfl⟩ := Finset.mem_image.1 hr
+  intro x hx
+  simp [Cslib.Logic.FunctionFreeHorn.Atom.vars] at hx
 
 /-- Finite propositional Horn programs embed in function-free Horn logic, with no input facts. -/
 def ofFinHorn (Atom : Type u) (Var : Type v) (Const : Type w) [DecidableEq Atom]
@@ -132,6 +163,30 @@ def ofFinHorn (Atom : Type u) (Var : Type v) (Const : Type w) [DecidableEq Atom]
       extensional := fun _ hg => absurd hg (Finset.notMem_empty _) }
   onQuery a := ⟨a, []⟩
   entails_iff P a := by
-    sorry
+    change (∀ M ∈ (ofFinProgram Var Const P).matchModels,
+        ↑(∅ : Finset (GroundAtom Atom Const)) ⊆ M →
+      (⟨a, []⟩ : GroundAtom Atom Const) ∈ M) ↔ ∀ I ∈ P.toProgram.models, a ∈ I
+    constructor
+    · intro h I hI
+      have := h {g | g.args = [] ∧ g.pred ∈ I} ?_ (by simp)
+      · exact this.2
+      · intro r hr σ hbody g hg
+        obtain ⟨c, hc, rfl⟩ := Finset.mem_image.1 hr
+        obtain ⟨hp, ha⟩ := hg
+        have hargs : g.args = [] := (List.forall₂_nil_left_iff.1 ha)
+        refine ⟨hargs, ?_⟩
+        rw [← hp]
+        refine hI c hc fun b hb => ?_
+        obtain ⟨g', hg', hm⟩ := hbody ⟨b, []⟩ (Finset.mem_image_of_mem _ hb)
+        have := hm.1
+        simpa [← this] using hg'.2
+    · intro h M hM _
+      have hI : {a | (⟨a, []⟩ : GroundAtom Atom Const) ∈ M} ∈ P.toProgram.models := by
+        intro c hc hbody
+        refine hM _ (Finset.mem_image_of_mem _ hc) (fun _ => none) ?_ ⟨c.head, []⟩ ⟨rfl, .nil⟩
+        intro b hb
+        obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hb
+        exact ⟨⟨x, []⟩, hbody hx, rfl, .nil⟩
+      exact h _ hI
 
 end Cslib.Logic.FunctionFreeHorn

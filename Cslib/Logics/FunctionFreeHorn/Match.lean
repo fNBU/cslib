@@ -63,14 +63,34 @@ def Atom.Matches (σ : Var → Option Const) (a : Atom Pred Var Const) (g : Grou
 /-- A total assignment, as a partial assignment, matches an atom with its instance. -/
 theorem Atom.matches_subst (σ : Var → Const) (a : Atom Pred Var Const) :
     a.Matches (fun x => some (σ x)) (a.subst σ) := by
-  sorry
+  refine ⟨rfl, ?_⟩
+  change List.Forall₂ _ a.args (a.args.map (Term.subst σ))
+  generalize a.args = l
+  induction l with
+  | nil => exact List.Forall₂.nil
+  | cons t ts ih =>
+    refine List.Forall₂.cons ?_ ih
+    cases t <;> rfl
 
 /-- If an atom matches a ground atom under `σ`, the ground atom is the instance of the atom under
 every total assignment that agrees with `σ` where `σ` is defined. -/
 theorem Atom.Matches.subst_eq {σ : Var → Option Const} {a : Atom Pred Var Const}
     {g : GroundAtom Pred Const} (h : a.Matches σ g) (τ : Var → Const)
     (hτ : ∀ x c, σ x = some c → τ x = c) : a.subst τ = g := by
-  sorry
+  obtain ⟨hp, hargs⟩ := h
+  have : a.args.map (Term.subst τ) = g.args := by
+    generalize a.args = l at hargs
+    generalize g.args = l' at hargs ⊢
+    induction hargs with
+    | nil => rfl
+    | @cons t c ts cs ht _ ih =>
+      refine congrArg₂ List.cons ?_ ih
+      cases t with
+      | var x => exact hτ x c ht
+      | const c' => exact ht
+  cases a; cases g
+  simp only [Atom.subst] at *
+  rw [hp, this]
 
 namespace Program
 
@@ -93,18 +113,54 @@ inductive MatchDerives (P : Program Pred Var Const) (X : Finset (GroundAtom Pred
 theorem matchDerives_iff_forall_mem_matchModels (P : Program Pred Var Const)
     (X : Finset (GroundAtom Pred Const)) (g : GroundAtom Pred Const) :
     P.MatchDerives X g ↔ ∀ M ∈ P.matchModels, ↑X ⊆ M → g ∈ M := by
-  sorry
+  constructor
+  · intro h M hM hXM
+    induction h with
+    | fact hg => exact hXM hg
+    | rule hr σ premise hmatch _ hhead ih =>
+      exact hM _ hr σ (fun b hb => ⟨_, ih b hb, hmatch b hb⟩) _ hhead
+  · intro h
+    refine h {g | P.MatchDerives X g} ?_ (fun g hg => MatchDerives.fact hg)
+    intro r hr σ hbody g hg
+    choose prem hprem using hbody
+    exact MatchDerives.rule hr σ (fun b hb => prem b hb) (fun b hb => (hprem b hb).2)
+      (fun b hb => (hprem b hb).1) hg
 
 /-- When there is a constant, matches and total assignments give the same models. -/
 theorem mem_matchModels_iff_mem_models [Nonempty Const] (P : Program Pred Var Const)
     (M : Set (GroundAtom Pred Const)) : M ∈ P.matchModels ↔ M ∈ P.models := by
-  sorry
+  constructor
+  · intro h r hr σ hbody
+    exact h r hr (fun x => some (σ x)) (fun b hb => ⟨_, hbody b hb, Atom.matches_subst σ b⟩) _
+      (Atom.matches_subst σ r.head)
+  · intro h r hr σ hbody g hg
+    let τ : Var → Const := fun x => (σ x).getD (Classical.arbitrary Const)
+    have hτ : ∀ x c, σ x = some c → τ x = c := fun x c hc => by simp [τ, hc]
+    have := h r hr τ (fun b hb => by
+      obtain ⟨g', hg', hm⟩ := hbody b hb
+      rwa [hm.subst_eq τ hτ])
+    rwa [hg.subst_eq τ hτ] at this
 
 /-- When there is a constant, matches and total assignments give the same derivability. -/
 theorem matchDerives_iff_derives [Nonempty Const] (P : Program Pred Var Const)
     (X : Finset (GroundAtom Pred Const)) (g : GroundAtom Pred Const) :
     P.MatchDerives X g ↔ P.Derives X g := by
-  sorry
+  constructor
+  · intro h
+    induction h with
+    | fact hg => exact Derives.fact hg
+    | @rule r g hr σ premise hmatch _ hhead ih =>
+      let τ : Var → Const := fun x => (σ x).getD (Classical.arbitrary Const)
+      have hτ : ∀ x c, σ x = some c → τ x = c := fun x c hc => by simp [τ, hc]
+      rw [← hhead.subst_eq τ hτ]
+      exact Derives.rule hr τ (fun b hb => by
+        rw [(hmatch b hb).subst_eq τ hτ]; exact ih b hb)
+  · intro h
+    induction h with
+    | fact hg => exact MatchDerives.fact hg
+    | rule hr σ _ ih =>
+      exact MatchDerives.rule hr (fun x => some (σ x)) (fun b _ => b.subst σ)
+        (fun b _ => Atom.matches_subst σ b) ih (Atom.matches_subst σ _)
 
 end Program
 

@@ -91,6 +91,47 @@ noncomputable def toConstrainedHorn (Pred Var Const : Type u) [DecidableEq Var]
       Set (ConstrainedHorn.Clause (language Pred Const) Pred Var))
   onQuery := GroundAtom.toConstrainedHorn
   entails_iff T g := by
-    sorry
+    obtain ⟨P, X, _, _⟩ := T
+    have key : ∀ I : Set (Pred × List Const),
+        (∀ c ∈ (Rule.toConstrainedHorn '' ↑P.rules ∪
+          (fun g => ⟨g.toConstrainedHorn, [], ⊤⟩) '' (↑X : Set (GroundAtom Pred Const)) :
+          Set (ConstrainedHorn.Clause (language Pred Const) Pred Var)), c.Holds I) ↔
+        ({g | (g.pred, g.args) ∈ I} ∈ P.models ∧
+          ↑X ⊆ {g : GroundAtom Pred Const | (g.pred, g.args) ∈ I}) := by
+      intro I
+      constructor
+      · intro h
+        refine ⟨fun r hr σ hb => ?_, fun g hg => ?_⟩
+        · have := h _ (Or.inl ⟨r, hr, rfl⟩) σ (by simp [Rule.toConstrainedHorn]) (fun b hb0 => by
+            obtain ⟨b', hb', rfl⟩ := List.mem_map.1 hb0
+            rw [atom_eval]
+            exact hb b' (Finset.mem_toList.1 hb'))
+          rwa [Rule.toConstrainedHorn, ConstrainedHorn.Clause.head, atom_eval] at this
+        · have := h _ (Or.inr ⟨g, hg, rfl⟩) (fun _ => Classical.arbitrary Const) (by simp)
+            (fun b hb => absurd hb (List.not_mem_nil))
+          rwa [ground_eval] at this
+      · rintro ⟨hM, hX⟩ c hc v _ hb
+        rcases hc with ⟨r, hr, rfl⟩ | ⟨g, hg, rfl⟩
+        · have := hM r hr v (fun b hb' => by
+            have := hb (b.toConstrainedHorn) (List.mem_map.2 ⟨b, Finset.mem_toList.2 hb', rfl⟩)
+            rwa [atom_eval] at this)
+          rw [Rule.toConstrainedHorn, ConstrainedHorn.Clause.head, atom_eval]
+          exact this
+        · rw [ground_eval]
+          exact hX hg
+    change (∀ I, _ → _) ↔ ∀ M ∈ P.matchModels, ↑X ⊆ M → g ∈ M
+    constructor
+    · intro h M hM hXM
+      have := h {p | (⟨p.1, p.2⟩ : GroundAtom Pred Const) ∈ M}
+        ((key _).2 ⟨(Program.mem_matchModels_iff_mem_models _ _).1 hM, hXM⟩)
+      have e := ground_eval (Pred := Pred) (Const := Const) (default : Empty → Const) g
+      rw [e] at this
+      exact this
+    · intro h I hI
+      obtain ⟨hM, hX⟩ := (key I).1 hI
+      have := h _ ((Program.mem_matchModels_iff_mem_models _ _).2 hM) hX
+      have e := ground_eval (Pred := Pred) (Const := Const) (default : Empty → Const) g
+      rw [e]
+      exact this
 
 end Cslib.Logic.FunctionFreeHorn
