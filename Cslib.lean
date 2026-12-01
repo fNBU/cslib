@@ -182,6 +182,7 @@ public import Cslib.Foundations.Logic.InferenceSystem
 public import Cslib.Foundations.Logic.LocalEmbedding
 public import Cslib.Foundations.Logic.LogicalEquivalence
 public import Cslib.Foundations.Logic.Operators
+public import Cslib.Foundations.Logic.Phrase
 public import Cslib.Foundations.MeasureTheory.FiniteSupport
 public import Cslib.Foundations.Order.Huntington
 public import Cslib.Foundations.Relation.Attr

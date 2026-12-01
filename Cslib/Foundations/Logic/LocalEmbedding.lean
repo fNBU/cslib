@@ -7,6 +7,7 @@ Authors: Adam Layne
 module
 
 public import Cslib.Foundations.Logic.ConsequenceSystem
+public import Cslib.Foundations.Logic.Phrase
 public import Mathlib.Data.Set.Finite.Basic
 
 /-! # Local embeddings between logics
@@ -19,19 +20,20 @@ expressive power of programming languages" (1991), with entailment in place of t
 
 ## Main definitions
 
-- `Signature` : sorts, and constructors with argument sorts and a result sort.
-- `Phrase` : the phrases of a signature, with holes; `Closed` : phrases without holes;
-  `Phrase.fold` : evaluation of closed phrases in an algebra of the signature.
-- `Translation` : a map on sorts and a template for each constructor; `Translation.apply`.
+- `Translation` : a map on sorts and a template for each constructor; `Translation.apply`,
+  `Translation.id`, `Translation.comp`.
 - `SyntacticLogic` : a signature, a sort of sentences, a sort of queries, which sets of sentences
   are theories, and entailment.
-- `LocalEmbedding` : a translation that preserves and reflects entailment.
-- `Context`, `SyntacticLogic.Indistinguishable` : contexts, and phrases that no context separates.
+- `LocalEmbedding` : a translation that preserves and reflects entailment; `LocalEmbedding.refl`,
+  `LocalEmbedding.trans`.
+- `SyntacticLogic.Indistinguishable` : phrases that no context separates.
 - `SyntacticLogic.Monotone`, `SyntacticLogic.Compact` : properties that transfer backwards along
   local embeddings.
 
 ## Main statements
 
+- `Translation.fold_apply` : translation commutes with evaluation in algebras.
+- `Translation.comp_apply` : translating along a composition is translating twice.
 - `LocalEmbedding.indistinguishable_of_retraction` : if the constructors that `B` adds to `A` can
   be eliminated by a local embedding back into `A`, then phrases of `A` that no context of `A`
   separates are not separated by any context of `B`. The contrapositive proves that a constructor
@@ -42,62 +44,13 @@ expressive power of programming languages" (1991), with entailment in place of t
 
 - `Translation.Uniform` : a translation should treat the constructors that differ only in a symbol
   (a predicate symbol, a variable name) alike. The definition is not designed.
-- `Translation.comp` : composition of templates.
 -/
 
 @[expose] public section
 
 namespace Cslib.Logic
 
-universe u v w w'
-
-/-- A many-sorted signature of syntax: sorts, and constructors, each with its argument positions,
-the sort of the argument at each position, and the sort of its result. A constructor may be one of
-a family indexed by symbols. -/
-structure Signature where
-  /-- The sorts of phrases (term, atom, rule, formula, …). -/
-  Sorts : Type u
-  /-- The constructors. -/
-  Constructor : Type v
-  /-- The argument positions of a constructor. -/
-  Position : Constructor → Type
-  /-- The sort of the argument at a position. -/
-  argSort : (c : Constructor) → Position c → Sorts
-  /-- The sort of the phrase a constructor builds. -/
-  result : Constructor → Sorts
-
-/-- Phrases of sort `s` over the signature `S`, with holes of sort `t` drawn from `H t`. -/
-inductive Phrase (S : Signature.{u, v}) (H : S.Sorts → Type w) : S.Sorts → Type (max u v w) where
-  /-- A hole. -/
-  | hole {s : S.Sorts} (h : H s) : Phrase S H s
-  /-- A constructor applied to phrases of its argument sorts. -/
-  | con (c : S.Constructor) (args : ∀ p : S.Position c, Phrase S H (S.argSort c p)) :
-      Phrase S H (S.result c)
-
-/-- Phrases without holes. -/
-abbrev Closed (S : Signature.{u, v}) (s : S.Sorts) : Type (max u v) :=
-  Phrase S (fun _ => PEmpty.{1}) s
-
-variable {S : Signature.{u, v}}
-
-/-- Read a phrase of sort `s` as a phrase of the equal sort `t`. -/
-def Phrase.castSort {H : S.Sorts → Type w} {s t : S.Sorts} (h : s = t) (p : Phrase S H s) :
-    Phrase S H t :=
-  h ▸ p
-
-/-- Fill every hole with a phrase. -/
-def Phrase.bind {H : S.Sorts → Type w} {H' : S.Sorts → Type w'} :
-    {s : S.Sorts} → Phrase S H s → (∀ t, H t → Phrase S H' t) → Phrase S H' s
-  | _, .hole h, f => f _ h
-  | _, .con c args, f => .con c fun i => (args i).bind f
-
-/-- Evaluate a closed phrase in an algebra of the signature: a carrier for each sort and an
-operation for each constructor. -/
-def Phrase.fold {X : S.Sorts → Sort w}
-    (alg : ∀ c : S.Constructor, (∀ p : S.Position c, X (S.argSort c p)) → X (S.result c)) :
-    {s : S.Sorts} → Phrase S (fun _ => PEmpty.{1}) s → X s
-  | _, .hole h => h.elim
-  | _, .con c args => alg c fun p => (args p).fold alg
+universe u v w w' x y x' y'
 
 /-- A translation of syntax: a map on sorts, and for each constructor of `A` a template, which is
 a phrase of `B` whose holes are argument positions of the constructor of the matching sort. -/
@@ -108,17 +61,75 @@ structure Translation (A : Signature.{u, v}) (B : Signature.{w, w'}) where
   template : ∀ c : A.Constructor,
     Phrase B (fun t => {p : A.Position c // onSort (A.argSort c p) = t}) (onSort (A.result c))
 
+namespace Translation
+
+variable {A : Signature.{u, v}} {B : Signature.{w, w'}}
+
 /-- Translate a closed phrase: replace each constructor by its template and fill the holes with
 the translations of the arguments. -/
-def Translation.apply {A : Signature.{u, v}} {B : Signature.{w, w'}} (τ : Translation A B) :
-    {s : A.Sorts} → Closed A s → Closed B (τ.onSort s)
+def apply (τ : Translation A B) : {s : A.Sorts} → Closed A s → Closed B (τ.onSort s)
   | _, .hole h => h.elim
   | _, .con c args => (τ.template c).bind fun _ i => (τ.apply (args i.1)).castSort i.2
 
-/-- The translation treats alike the constructors that differ only in a symbol. Not designed. -/
-def Translation.Uniform {A : Signature.{u, v}} {B : Signature.{w, w'}} (_τ : Translation A B) :
-    Prop :=
+@[simp]
+theorem apply_con (τ : Translation A B) (c : A.Constructor)
+    (args : ∀ p : A.Position c, Closed A (A.argSort c p)) :
+    τ.apply (.con c args) =
+      (τ.template c).bind fun _ i => (τ.apply (args i.1)).castSort i.2 := by
   sorry
+
+/-- Translate a closed phrase of sort `s` and read the result at the sort `t` that `s` is
+translated to. -/
+def applyCast (τ : Translation A B) {s : A.Sorts} {t : B.Sorts} (h : τ.onSort s = t)
+    (φ : Closed A s) : Closed B t :=
+  (τ.apply φ).castSort h
+
+/-- Translation commutes with evaluation: if a map `h` between the carriers of an algebra of `A`
+and an algebra of `B` sends each operation of `A` to the evaluation of its template, then
+evaluating the translation of a phrase is `h` of evaluating the phrase. -/
+theorem fold_apply (τ : Translation A B) {X : A.Sorts → Sort x} {Y : B.Sorts → Sort y}
+    (algA : ∀ c : A.Constructor, (∀ p : A.Position c, X (A.argSort c p)) → X (A.result c))
+    (algB : ∀ c : B.Constructor, (∀ p : B.Position c, Y (B.argSort c p)) → Y (B.result c))
+    (h : ∀ s, X s → Y (τ.onSort s))
+    (hc : ∀ (c : A.Constructor) (args : ∀ p : A.Position c, X (A.argSort c p)),
+      h _ (algA c args) =
+        (τ.template c).foldWith algB fun _ i => cast (congrArg Y i.2) (h _ (args i.1)))
+    {s : A.Sorts} (φ : Closed A s) : (τ.apply φ).fold algB = h s (φ.fold algA) := by
+  sorry
+
+/-- Translate a phrase with holes. A hole of sort `s'` becomes a hole of every sort that `s'` is
+translated to. -/
+def applyOpen (τ : Translation A B) {H : A.Sorts → Type x} : {s : A.Sorts} → Phrase A H s →
+    Phrase B (fun t => {h : Σ s', H s' // τ.onSort h.1 = t}) (τ.onSort s)
+  | _, .hole h => .hole ⟨⟨_, h⟩, rfl⟩
+  | _, .con c args => (τ.template c).bind fun _ i => (τ.applyOpen (args i.1)).castSort i.2
+
+/-- The identity translation: each constructor is its own template. -/
+def id (A : Signature.{u, v}) : Translation A A where
+  onSort s := s
+  template c := .con c fun p => .hole ⟨p, rfl⟩
+
+@[simp]
+theorem id_apply {s : A.Sorts} (φ : Closed A s) : (Translation.id A).apply φ = φ := by
+  sorry
+
+/-- Composition of translations: the template of a constructor is the translation of its
+template. -/
+def comp {C : Signature.{x, y}} (τ : Translation A B) (ρ : Translation B C) : Translation A C where
+  onSort s := ρ.onSort (τ.onSort s)
+  template c := (ρ.applyOpen (τ.template c)).mapHoles fun _ h =>
+    ⟨h.1.2.1, (congrArg ρ.onSort h.1.2.2).trans h.2⟩
+
+/-- Translating along a composition is translating twice. -/
+theorem comp_apply {C : Signature.{x, y}} (τ : Translation A B) (ρ : Translation B C)
+    {s : A.Sorts} (φ : Closed A s) : (τ.comp ρ).apply φ = ρ.apply (τ.apply φ) := by
+  sorry
+
+/-- The translation treats alike the constructors that differ only in a symbol. Not designed. -/
+def Uniform (_τ : Translation A B) : Prop :=
+  sorry
+
+end Translation
 
 /-- A logic presented by its syntax: closed phrases of one sort are the sentences, closed phrases
 of another are the queries, and a theory is a set of sentences that the logic admits (for example
@@ -154,14 +165,6 @@ def Compact (A : SyntacticLogic.{u, v}) : Prop :=
 
 end SyntacticLogic
 
-/-- A context: a phrase of sort `r` with holes of sort `s`. -/
-abbrev Context (S : Signature.{u, v}) (s r : S.Sorts) : Type (max u v) :=
-  Phrase S (fun t => PLift (t = s)) r
-
-/-- Put a closed phrase in every hole of a context. -/
-def Context.fill {s r : S.Sorts} (C : Context S s r) (φ : Closed S s) : Closed S r :=
-  C.bind fun _ h => φ.castSort h.down.symm
-
 /-- No context of `A` separates `φ` from `ψ`: exchanging them inside a sentence of a theory, or
 inside a query, never changes whether the theory entails the query. -/
 def SyntacticLogic.Indistinguishable (A : SyntacticLogic.{u, v}) {s : A.signature.Sorts}
@@ -184,24 +187,52 @@ structure LocalEmbedding (A : SyntacticLogic.{u, v}) (B : SyntacticLogic.{w, w'}
   onSort_query : translation.onSort A.query = B.query
   /-- The translation of a theory is a theory. -/
   isTheory_image : ∀ T, A.IsTheory T →
-    B.IsTheory ((fun φ => (translation.apply φ).castSort onSort_sentence) '' T)
+    B.IsTheory (translation.applyCast onSort_sentence '' T)
   /-- Entailment is preserved and reflected. -/
   entails_iff : ∀ T q, A.IsTheory T →
-    (B.Entails ((fun φ => (translation.apply φ).castSort onSort_sentence) '' T)
-      ((translation.apply q).castSort onSort_query) ↔ A.Entails T q)
+    (B.Entails (translation.applyCast onSort_sentence '' T)
+      (translation.applyCast onSort_query q) ↔ A.Entails T q)
 
 namespace LocalEmbedding
 
 variable {A : SyntacticLogic.{u, v}} {B : SyntacticLogic.{w, w'}}
 
+/-- The translation of a sentence. -/
+def onSentence (e : LocalEmbedding A B) :
+    Closed A.signature A.sentence → Closed B.signature B.sentence :=
+  e.translation.applyCast e.onSort_sentence
+
+/-- The translation of a query. -/
+def onQuery (e : LocalEmbedding A B) : Closed A.signature A.query → Closed B.signature B.query :=
+  e.translation.applyCast e.onSort_query
+
 /-- A local embedding is an embedding of consequence systems. -/
 def toEmbedding (e : LocalEmbedding A B) :
     A.toConsequenceSystem.Embedding B.toConsequenceSystem where
-  onTheory T :=
-    ⟨(fun φ => (e.translation.apply φ).castSort e.onSort_sentence) '' T.1,
-      e.isTheory_image T.1 T.2⟩
-  onQuery q := (e.translation.apply q).castSort e.onSort_query
+  onTheory T := ⟨e.onSentence '' T.1, e.isTheory_image T.1 T.2⟩
+  onQuery := e.onQuery
   entails_iff T q := e.entails_iff T.1 q T.2
+
+/-- The identity local embedding. -/
+def refl (A : SyntacticLogic.{u, v}) : LocalEmbedding A A where
+  translation := Translation.id A.signature
+  onSort_sentence := rfl
+  onSort_query := rfl
+  isTheory_image T hT := by
+    sorry
+  entails_iff T q hT := by
+    sorry
+
+/-- Composition of local embeddings. -/
+def trans {C : SyntacticLogic.{x, y}} (e : LocalEmbedding A B) (f : LocalEmbedding B C) :
+    LocalEmbedding A C where
+  translation := e.translation.comp f.translation
+  onSort_sentence := (congrArg f.translation.onSort e.onSort_sentence).trans f.onSort_sentence
+  onSort_query := (congrArg f.translation.onSort e.onSort_query).trans f.onSort_query
+  isTheory_image T hT := by
+    sorry
+  entails_iff T q hT := by
+    sorry
 
 /-- Monotonicity transfers backwards along a local embedding. -/
 theorem monotone (e : LocalEmbedding A B) (h : B.Monotone) : A.Monotone := by
@@ -224,11 +255,5 @@ theorem indistinguishable_of_retraction {A B : SyntacticLogic.{u, v}} (ι : Loca
   sorry
 
 end LocalEmbedding
-
-/-- Composition of translations: the template of a constructor is the translation of its
-template. Not designed: it needs `Translation.apply` on phrases with holes. -/
-def Translation.comp {A : Signature.{u, v}} {B : Signature.{u, v}} {C : Signature.{u, v}}
-    (_τ : Translation A B) (_ρ : Translation B C) : Translation A C :=
-  sorry
 
 end Cslib.Logic
