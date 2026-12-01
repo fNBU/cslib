@@ -9,18 +9,30 @@ module
 public import Cslib.Foundations.Logic.EntailmentSystem
 public import Mathlib.ModelTheory.Semantics
 
-/-! # Horn clauses with equality and function symbols
+/-! # Universal Horn logic with equality
 
 An atom is a relation symbol applied to terms, or an equation between terms. A rule
 `h :- b₁, …, bₙ` holds in a structure if, under every assignment satisfying the body atoms, the
-head atom is satisfied (e.g. the logic of egglog rules). A set of rules entails an atom if the atom
-holds, under every assignment, in every nonempty structure in which the rules hold.
+head atom is satisfied. A set of rules entails an atom if the atom holds, under every assignment,
+in every nonempty structure in which the rules hold. This is first-order consequence restricted to
+universally quantified Horn clauses with equality.
+
+This is not the semantics of egglog. An egglog program denotes the fixpoint of an operator on a
+database of partial functions, in which conflicting outputs are merged and fresh identifiers are
+created, and its queries are patterns matched against that database (Zhang et al., Sections 3.2
+and 4.2). Here function symbols are total, there is no merge, and a query is one atom read
+universally. The two are related only for the fragment discussed in Section 7 of that paper.
 
 ## Main definitions
 
 - `Atom`, `Rule` : syntax.
 - `Atom.toFormula`, `Atom.Holds`, `Rule.Holds` : satisfaction.
-- `entailmentSystem` : sets of rules, atoms, and truth in every structure.
+- `entailmentSystem` : sets of rules, atoms, and truth in every nonempty structure.
+
+## References
+
+* Yihong Zhang, Yisu Remy Wang, Oliver Flatt, David Cao, Philip Zucker, Eli Rosenthal, Zachary
+  Tatlock and Max Willsey, *Better Together: Unifying Datalog and Equality Saturation*, PLDI 2023.
 -/
 
 @[expose] public section

@@ -33,8 +33,7 @@ def ofEquational (L : Language.{u, v}) (Var : Type w) :
       intro M _ e'
       simp [Rule.Holds, Atom.Holds, Atom.toFormula, Equational.Equation.Holds]
     constructor
-    · intro h M _ hM v
-      have : Nonempty M := ⟨e.lhs.realize v⟩
+    · intro h M _ _ hM v
       have := h M (by
         rintro r ⟨e', he', rfl⟩
         exact (key M e').2 (hM e' he')) v
