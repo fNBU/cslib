@@ -18,9 +18,12 @@ open FirstOrder FirstOrder.Language
 
 universe u
 
-/-- No local embedding goes from first-order logic to Horn clauses with equality: negation and disjunction have no template. -/
+/-- No local embedding goes from first-order logic to Horn clauses with equality: sentences and queries of first-order logic have the same sort, while those of Horn clauses with equality (rules and atoms) have different sorts, so no translation sends both to the right sort. -/
 theorem HornEquality.isEmpty_localEmbedding_firstOrder (L : Language.{u, u}) (Var : Type u) :
     IsEmpty (LocalEmbedding (FirstOrderLogic.syntacticLogic L Var) (HornEquality.syntacticLogic L Var)) := by
-  sorry
+  refine ⟨fun e => ?_⟩
+  have h : (HornEquality.PhraseSort.rule) = HornEquality.PhraseSort.atom :=
+    e.onSort_sentence.symm.trans e.onSort_query
+  cases h
 
 end Cslib.Logic
