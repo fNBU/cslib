@@ -149,7 +149,8 @@ noncomputable def targetAlgebra : (c : (Target L Pred Var arity).Constructor) �
   | .all x => fun args v => ∀ a : M, args () (Function.update v x a)
 
 theorem denote_target_eq {s : FirstOrderLogic.PhraseSort} (φ : Closed (Target L Pred Var arity) s) :
-    FirstOrderLogic.denote (L := L.sum (ConstrainedHorn.predicateLanguage arity)) M φ = φ.fold (targetAlgebra L Pred Var arity M) := by
+    FirstOrderLogic.denote (L := L.sum (ConstrainedHorn.predicateLanguage arity)) M φ =
+      φ.fold (targetAlgebra L Pred Var arity M) := by
   unfold FirstOrderLogic.denote
   congr 1
   funext c args
@@ -240,13 +241,28 @@ theorem interp_algebra (c : (ConstrainedHorn.signature L Pred Var arity).Constru
     obtain ⟨i, rfl⟩ := List.mem_ofFn.1 hb
     exact h i (List.mem_finRange i)
 
-theorem denote_apply {s : (ConstrainedHorn.signature L Pred Var arity).Sorts} (φ : Closed (ConstrainedHorn.signature L Pred Var arity) s) :
+theorem denote_apply {s : (ConstrainedHorn.signature L Pred Var arity).Sorts}
+    (φ : Closed (ConstrainedHorn.signature L Pred Var arity) s) :
     FirstOrderLogic.denote (L := L.sum (ConstrainedHorn.predicateLanguage arity)) M
         ((translation L Pred Var arity).apply φ) =
       interp (arity := arity) M s (ConstrainedHorn.denote φ) := by
   refine (denote_target_eq M _).trans (((translation L Pred Var arity).fold_apply (sourceAlgebra L Pred Var arity)
     (targetAlgebra L Pred Var arity M) (interp (arity := arity) M) (interp_algebra M) φ).trans ?_)
   exact congrArg (interp (arity := arity) M s) (denote_eq φ).symm
+
+theorem denote_apply_atom (q : Closed (ConstrainedHorn.signature L Pred Var arity) .atom) (v : Var → M) :
+    FirstOrderLogic.denote (L := L.sum (ConstrainedHorn.predicateLanguage arity)) M
+        ((translation L Pred Var arity).apply q) v ↔
+      ConstrainedHorn.Atom.eval (ConstrainedHorn.denote q : ConstrainedHorn.Atom L Pred Var) v ∈
+        facts (L := L) (arity := arity) M :=
+  Iff.of_eq (congrFun (denote_apply M q) v)
+
+theorem forall_denote_apply_clause (c : Closed (ConstrainedHorn.signature L Pred Var arity) .clause) :
+    (∀ v : Var → M, FirstOrderLogic.denote (L := L.sum (ConstrainedHorn.predicateLanguage arity)) M
+        ((translation L Pred Var arity).apply c) v) ↔
+      ConstrainedHorn.Clause.Holds (ConstrainedHorn.denote c : ConstrainedHorn.Clause L Pred Var)
+        (facts (L := L) (arity := arity) M) :=
+  forall_congr' fun v => Iff.of_eq (congrFun (denote_apply M c) v)
 
 section Transport
 
@@ -293,9 +309,57 @@ theorem atom_mem_factsOfEquiv (e : M ≃[L] D) (a : ConstrainedHorn.Atom L Pred 
   rw [h]
   rfl
 
+theorem holds_factsOfEquiv (e : M ≃[L] D) (c : ConstrainedHorn.Clause L Pred Var)
+    (h : ∀ v : Var → M, c.constraint.Realize v → (∀ b ∈ c.body, b.eval v ∈ facts (L := L) (arity := arity) M) →
+      c.head.Holds (facts (L := L) (arity := arity) M) v) :
+    c.Holds (factsOfEquiv (L := L) (arity := arity) e) := by
+  intro v hφ hb
+  obtain ⟨v', rfl⟩ : ∃ v', v = e ∘ v' := ⟨e.symm ∘ v, funext fun x => (e.apply_symm_apply _).symm⟩
+  have key := h v' ((StrongHomClass.realize_formula e c.constraint).1 hφ)
+    fun b hb' => (atom_mem_factsOfEquiv e b v').1 (hb b hb')
+  cases hh : c.head with
+  | atom a =>
+    rw [hh] at key
+    exact (atom_mem_factsOfEquiv e a v').2 key
+  | constraint φ =>
+    rw [hh] at key
+    exact (StrongHomClass.realize_formula e φ).2 key
+
 end Transport
 
 end Semantics
+
+open Classical in
+theorem entails_iff (D : Type u) [L.Structure D] [Nonempty D]
+    (T : Set (Closed (ConstrainedHorn.signature L Pred Var arity) .clause))
+    (q : Closed (ConstrainedHorn.signature L Pred Var arity) .atom) :
+    (Modulo.syntacticLogic L (ConstrainedHorn.predicateLanguage arity) (fun M _ => Nonempty (M ≃[L] D)) Var).Entails
+        ((translation L Pred Var arity).apply '' T) ((translation L Pred Var arity).apply q) ↔
+      (ConstrainedHorn.syntacticLogic L D Pred Var arity).Entails T q := by
+  constructor
+  · intro h I hI v
+    let _ : (ConstrainedHorn.predicateLanguage arity).Structure D := structureOfFacts I
+    have hrel : ∀ {n} (p : (ConstrainedHorn.predicateLanguage arity).Relations n) (xs : Fin n → D),
+        Structure.RelMap p xs ↔ (p.1, List.ofFn xs) ∈ I := fun _ _ => Iff.rfl
+    have hq := h D ⟨FirstOrder.Language.Equiv.refl L D⟩ ?_ v
+    · exact ((mem_facts_iff I hrel _).1 ((denote_apply_atom D q v).1 hq)).1
+    · rintro _ ⟨c, hc, rfl⟩
+      refine (forall_denote_apply_clause D c).2 fun w hφ hb => ?_
+      have hwf := ConstrainedHorn.wellFormed_denote_clause c
+      have key := hI c hc w hφ fun b hb' => ((mem_facts_iff I hrel _).1 (hb b hb')).1
+      cases hh : (ConstrainedHorn.denote c : ConstrainedHorn.Clause L Pred Var).head with
+      | atom a =>
+        rw [hh] at key
+        refine (mem_facts_iff I hrel _).2 ⟨key, ?_⟩
+        simpa [ConstrainedHorn.Atom.eval, ConstrainedHorn.Atom.WellFormed] using hwf.1 a hh
+      | constraint φ =>
+        rw [hh] at key
+        exact key
+  · intro h M _ _ _ ⟨e⟩ hM v
+    refine (denote_apply_atom M q v).2 ?_
+    have key := h (factsOfEquiv (L := L) (arity := arity) e) (fun c hc =>
+      holds_factsOfEquiv e _ ((forall_denote_apply_clause M c).1 (hM _ ⟨c, hc, rfl⟩))) (e ∘ v)
+    exact (atom_mem_factsOfEquiv e _ v).1 key
 
 end Modulo.LocalOfConstrainedHorn
 
@@ -308,8 +372,6 @@ noncomputable def Modulo.localOfConstrainedHorn (L : Language.{u, u}) (D : Type 
   onSort_sentence := rfl
   onSort_query := rfl
   isTheory_image _ _ := trivial
-  entails_iff T q _ := by
-    trace_state
-    sorry
+  entails_iff T q _ := Modulo.LocalOfConstrainedHorn.entails_iff L Pred Var arity D T q
 
 end Cslib.Logic
