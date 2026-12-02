@@ -8,13 +8,20 @@ module
 
 public import Cslib.Foundations.Logic.LocalEmbedding
 public import Cslib.Logics.ConstrainedHorn.Modulo
+public import Cslib.Logics.ConstrainedHorn.FunctionFreeHorn
+public import Cslib.Logics.ConstrainedHorn.Local
 public import Cslib.Logics.Equational.Local
+public import Cslib.Logics.FirstOrder.Local
+public import Cslib.Logics.FirstOrderHorn.Local
+public import Cslib.Logics.FunctionFreeHorn.Local
 public import Cslib.Logics.HigherOrder.FirstOrder
+public import Cslib.Logics.HigherOrder.Local
+public import Cslib.Logics.HornEquality.Local
 public import Cslib.Logics.Propositional.Horn.Consequence
 
 /-! # The logics as syntactic logics, and which arrows are local
 
-Each logic of `Cslib/Logics` is to be presented as a `SyntacticLogic`, and each embedding either restated as a `LocalEmbedding` or shown not to be one. Propositional Horn programs are presented in full, as a check that the definitions are usable. The other presentations, the local embeddings and the non-existence statements are stated with `sorry`.
+Each logic of `Cslib/Logics` is presented as a `SyntacticLogic` (propositional Horn programs here, the others in the `Local.lean` file of their directory), and each embedding is to be restated as a `LocalEmbedding` or shown not to be one. The local embeddings and the non-existence statements below are stated with `sorry`.
 
 A `SyntacticLogic` says which sets of sentences are its theories. Finite propositional Horn and propositional Horn have the same syntax and entailment and differ in that field.
 
@@ -120,60 +127,27 @@ theorem compact_syntacticLogic (Atom : Type u) [DecidableEq Atom] :
 
 end Horn
 
-/-! ### Presentations not yet written
-
-Each docstring lists the intended sorts and constructors. -/
-
-/-- Function-free Horn programs. Sorts: term, atom, rule. Constructors: a variable, a constant, a predicate applied to `n` terms, a rule with a head and `n` body atoms. Input facts are rules with no body. Theories are the finite sets of rules. -/
-def FunctionFreeHorn.syntacticLogic (Pred Var Const : Type u) (arity : Pred → ℕ) : SyntacticLogic.{0, u} :=
-  sorry
-
-/-- Horn programs with function symbols over `L`. As `FunctionFreeHorn.syntacticLogic`, with a term constructor for each function symbol; every set of rules is a theory. -/
-def FirstOrderHorn.syntacticLogic (L : Language.{u, u}) (Var : Type u) : SyntacticLogic.{0, u} :=
-  sorry
-
-/-- Horn clauses with equality over `L`. As `FirstOrderHorn.syntacticLogic`, with an atom constructor for an equation between two terms. -/
-def HornEquality.syntacticLogic (L : Language.{u, u}) (Var : Type u) : SyntacticLogic.{0, u} :=
-  sorry
-
-/-- Constrained Horn clauses over the background language `L`. Sorts: term, atom, formula of `L`, head, clause. A head is an atom or a formula of `L`. -/
-def ConstrainedHorn.syntacticLogic (L : Language.{u, u}) (Pred Var : Type u) (arity : Pred → ℕ) :
-    SyntacticLogic.{0, u} :=
-  sorry
-
-/-- First-order logic with equality over `L`. Sorts: term, formula. Constructors: variables, function symbols, relation symbols, equality, `⊥`, implication, and a quantifier for each variable name. A theory is a set of formulas whose free variables are read as universally quantified. -/
-def FirstOrderLogic.syntacticLogic (L : Language.{u, u}) (Var : Type u) : SyntacticLogic.{0, u} :=
-  sorry
-
-/-- First-order logic modulo theories. The syntax of `FirstOrderLogic.syntacticLogic` over `L.sum L'`; the symbols of `L` have a fixed meaning. -/
-def Modulo.syntacticLogic (L : Language.{v, w}) (L' : Language.{x, u}) (Var : Type u) :
-    SyntacticLogic.{0, max u v w x} :=
-  sorry
-
-/-- Higher-order logic over the constants `C`. Sorts: one for each simple type. Constructors: those of `HigherOrder.Term`. -/
-def HigherOrder.syntacticLogic (C : HigherOrder.Ty → Type u) : SyntacticLogic.{0, u} :=
-  sorry
-
 /-! ### Arrows expected to be local
 
 Ground equations → equational theories is proved: `Equational.localOfGround`. -/
 
 /-- An atom becomes a predicate applied to no terms; a clause becomes a rule. -/
-def FunctionFreeHorn.localOfHorn (Atom Var Const : Type u) [DecidableEq Atom] :
+noncomputable def FunctionFreeHorn.localOfHorn (Atom Var Const : Type u) [DecidableEq Atom] :
     LocalEmbedding (Horn.finSyntacticLogic Atom)
       (FunctionFreeHorn.syntacticLogic Atom Var Const fun _ => 0) :=
   sorry
 
 /-- A constant becomes a function symbol applied to no terms. -/
-def FirstOrderHorn.localOfFunctionFree (Pred Var Const : Type u) (arity : Pred → ℕ) :
+noncomputable def FirstOrderHorn.localOfFunctionFree (Pred Var Const : Type u) (arity : Pred → ℕ) :
     LocalEmbedding (FunctionFreeHorn.syntacticLogic Pred Var Const arity)
       (FirstOrderHorn.syntacticLogic (FunctionFreeHorn.language arity Const) Var) :=
   sorry
 
 /-- A rule becomes a clause with the constraint `⊤`. -/
-def ConstrainedHorn.localOfFunctionFree (Pred Var Const : Type u) (arity : Pred → ℕ) :
+noncomputable def ConstrainedHorn.localOfFunctionFree (Pred Var Const : Type u) [Nonempty Const] (arity : Pred → ℕ) :
+    letI := FunctionFreeHorn.constantsStructure arity Const
     LocalEmbedding (FunctionFreeHorn.syntacticLogic Pred Var Const arity)
-      (ConstrainedHorn.syntacticLogic (FunctionFreeHorn.language arity Const) Pred Var arity) :=
+      (ConstrainedHorn.syntacticLogic (FunctionFreeHorn.language arity Const) Const Pred Var arity) :=
   sorry
 
 /-- An equation becomes a rule with no body. Sentences and queries of equational logic have the same sort, so this needs the queries of Horn clauses with equality to be rules with no body. -/
@@ -192,15 +166,16 @@ def FirstOrderLogic.localOfHornEquality (L : Language.{u, u}) (Var : Type u) :
   sorry
 
 /-- A clause becomes the implication from its constraint and body to its head. -/
-def Modulo.localOfConstrainedHorn (L : Language.{u, u}) (Pred Var : Type u) (arity : Pred → ℕ) :
-    LocalEmbedding (ConstrainedHorn.syntacticLogic L Pred Var arity)
-      (Modulo.syntacticLogic L (ConstrainedHorn.predicateLanguage arity) Var) :=
+noncomputable def Modulo.localOfConstrainedHorn (L : Language.{u, u}) (D : Type u) [L.Structure D] [Nonempty D]
+    (Pred Var : Type u) (arity : Pred → ℕ) :
+    LocalEmbedding (ConstrainedHorn.syntacticLogic L D Pred Var arity)
+      (Modulo.syntacticLogic L (ConstrainedHorn.predicateLanguage arity) (fun M _ => Nonempty (M ≃[L] D)) Var) :=
   sorry
 
 /-- Every constructor is translated to itself; no symbol is fixed. -/
 def Modulo.localOfFirstOrder (L : Language.{u, u}) (Var : Type u) :
     LocalEmbedding (FirstOrderLogic.syntacticLogic L Var)
-      (Modulo.syntacticLogic Language.empty L Var) :=
+      (Modulo.syntacticLogic Language.empty L (fun _ _ => True) Var) :=
   sorry
 
 /-- A function or relation symbol applied to `n` terms becomes `n` applications of a constant. -/
