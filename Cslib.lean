@@ -275,13 +275,16 @@ public import Cslib.Languages.Mech.Choreography.Basic
 public import Cslib.Languages.Mech.LocalComputation
 public import Cslib.Languages.StatefulProcesses.Basic
 public import Cslib.Languages.StatefulProcesses.Network
+public import Cslib.Logics.Arrows.ConstrainedHorn_isEmpty_localEmbedding_modulo
 public import Cslib.Logics.Arrows.ConstrainedHorn_localOfFunctionFree
 public import Cslib.Logics.Arrows.Equational_isEmpty_localEmbedding_ground
+public import Cslib.Logics.Arrows.Equational_isEmpty_localEmbedding_hornEquality
 public import Cslib.Logics.Arrows.FirstOrderHorn_isEmpty_localEmbedding_firstOrder
 public import Cslib.Logics.Arrows.FirstOrderHorn_isEmpty_localEmbedding_hornEquality
 public import Cslib.Logics.Arrows.FirstOrderHorn_localOfFunctionFree
 public import Cslib.Logics.Arrows.FirstOrderLogic_isEmpty_localEmbedding_higherOrder
 public import Cslib.Logics.Arrows.FirstOrderLogic_localOfHornEquality
+public import Cslib.Logics.Arrows.FunctionFreeHorn_isEmpty_localEmbedding_constrainedHorn
 public import Cslib.Logics.Arrows.FunctionFreeHorn_isEmpty_localEmbedding_firstOrderHorn
 public import Cslib.Logics.Arrows.FunctionFreeHorn_localOfHorn
 public import Cslib.Logics.Arrows.HigherOrder_localOfFirstOrder
