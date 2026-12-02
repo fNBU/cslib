@@ -37,6 +37,9 @@ private def LosStatement {α : Type u} (M : α → Type u) [∀ a, L.Structure (
   | .formula, φ => ∀ x : Var → ∀ a, M a,
       denote ((U : Filter α).Product M) φ (fun i => (x i : (U : Filter α).Product M)) ↔
         ∀ᶠ a in U, denote (M a) φ (fun i => x i a)
+  | .«axiom», φ => ∀ x : Var → ∀ a, M a,
+      denote ((U : Filter α).Product M) φ (fun i => (x i : (U : Filter α).Product M)) ↔
+        ∀ᶠ a in U, denote (M a) φ (fun i => x i a)
 
 open Classical in
 private theorem los {α : Type u} (M : α → Type u) [∀ a, L.Structure (M a)] [∀ a, Nonempty (M a)]
@@ -78,6 +81,9 @@ private theorem los {α : Type u} (M : α → Type u) [∀ a, L.Structure (M a)]
       show (denote ((U : Filter α).Product M) (args false) _ → denote ((U : Filter α).Product M) (args true) _) ↔
         ∀ᶠ a in U, (denote (M a) (args false) (fun j => x j a) → denote (M a) (args true) (fun j => x j a))
       exact (imp_congr h₀ h₁).trans Ultrafilter.eventually_imp.symm
+    | «axiom» =>
+      intro x
+      exact ih () x
     | all y =>
       intro x
       have key : ∀ m : ∀ a, M a, Function.update (fun i => (x i : (U : Filter α).Product M)) y
@@ -132,7 +138,7 @@ private theorem compact (L : Language.{u, u}) (Var : Type u) : (syntacticLogic L
   let img : Finset T → Set (Closed (syntacticLogic L Var).signature (syntacticLogic L Var).sentence) :=
     fun F => ((F.image Subtype.val : Finset _) : Set _)
   have hF : ∀ F : Finset T, ∃ (M : Type u) (_ : L.Structure M) (_ : Nonempty M),
-      (∀ φ ∈ img F, ∀ v, denote (s := .formula) M φ v) ∧ ∃ v, ¬ denote (s := .formula) M q v := by
+      (∀ φ ∈ img F, ∀ v, denote (s := .«axiom») M φ v) ∧ ∃ v, ¬ denote (s := .formula) M q v := by
     intro F
     by_contra hF
     refine hne ⟨img F, fun φ hφ => ?_, Finset.finite_toSet _, trivial, fun M _ _ hM v => ?_⟩
@@ -145,12 +151,12 @@ private theorem compact (L : Language.{u, u}) (Var : Type u) : (syntacticLogic L
   have _ : ∀ F, Nonempty (M F) := ne
   obtain ⟨U, hU⟩ := Ultrafilter.exists_le (atTop : Filter (Finset T))
   have hT : ∀ φ ∈ T, ∀ v : Var → (U : Filter (Finset T)).Product M,
-      denote (s := .formula) ((U : Filter (Finset T)).Product M) φ v := by
+      denote (s := .«axiom») ((U : Filter (Finset T)).Product M) φ v := by
     intro φ hφ v
     choose x hx using fun i => Quotient.exists_rep (v i)
     have hv' : v = fun i => (x i : (U : Filter (Finset T)).Product M) := funext fun i => (hx i).symm
     rw [hv']
-    refine (los M U (s := .formula) φ x).2 ?_
+    refine (los M U (s := .«axiom») φ x).2 ?_
     have hev : ∀ᶠ F in (U : Filter (Finset T)), ({⟨φ, hφ⟩} : Finset T) ≤ F := hU (eventually_ge_atTop _)
     refine hev.mono fun F hF => ?_
     refine (hM F) φ ?_ _
@@ -329,28 +335,32 @@ private theorem Ty.sem_nonempty (E : Type) [Nonempty E] : ∀ a : Ty, Nonempty (
   | .prop => ⟨⟨True⟩⟩
   | .arrow _ b => have := Ty.sem_nonempty E b; ⟨fun _ => Classical.choice this⟩
 
+private theorem eval_denote_quote_axiom (env : Env D) (t : Term C .prop) :
+    (Term.eval I env (denote (quote .«axiom» t) : Term C .prop)).down ↔ (t.eval I env).down :=
+  Iff.of_eq (congrArg (fun t : Term C .prop => (t.eval I env).down) (denote_quote .«axiom» t))
+
 /-- Higher-order logic with standard semantics is not compact. -/
 private theorem not_compact (C : Ty → Type u) : ¬ (syntacticLogic C).Compact := by
   intro hc
-  let T : Set (Closed (signature C) .prop) := Set.range fun n => quote (Term.distinctExists (C := C) n 0)
+  let T : Set (Closed (signature C) .«axiom») := Set.range fun n => quote .«axiom» (Term.distinctExists (C := C) n 0)
   have hinj : ∀ {E : Type} (env : Env E), Set.InjOn env.individual (Set.Iio 0) := by
     intro E env i hi
     simp at hi
-  obtain ⟨F, hFT, hFfin, -, hFq⟩ := hc T (quote (Term.dedekindInfinite (C := C))) trivial (by
+  obtain ⟨F, hFT, hFfin, -, hFq⟩ := hc T (quoteTy (Term.dedekindInfinite (C := C))) trivial (by
     intro E _ I hT env
-    show ((Term.eval I env (denote (quote (Term.dedekindInfinite (C := C))))).down)
-    rw [denote_quote, eval_dedekindInfinite]
+    show ((Term.eval I env (denote (quoteTy (Term.dedekindInfinite (C := C))))).down)
+    rw [denote_quoteTy, eval_dedekindInfinite]
     have hE : Infinite E := by
       by_contra hfin
       have : Finite E := not_infinite_iff_finite.1 hfin
       have := Fintype.ofFinite E
-      have h := hT _ ⟨quote (Term.distinctExists (C := C) (Fintype.card E + 1) 0), ⟨_, rfl⟩, rfl⟩ env
-      rw [denote_quote] at h
+      have h := hT _ ⟨quote .«axiom» (Term.distinctExists (C := C) (Fintype.card E + 1) 0), ⟨_, rfl⟩, rfl⟩ env
+      replace h := (eval_denote_quote_axiom I env _).1 h
       obtain ⟨s, hs⟩ := exists_finset_card I (Fintype.card E + 1) env 0 (hinj env) h
       have := Finset.card_le_univ s
       omega
     exact exists_injective_not_surjective E)
-  have hFT' : ∀ φ : F, ∃ n, quote (Term.distinctExists (C := C) n 0) = φ.1 := fun φ => hFT φ.2
+  have hFT' : ∀ φ : F, ∃ n, quote .«axiom» (Term.distinctExists (C := C) n 0) = φ.1 := fun φ => hFT φ.2
   choose g hg using hFT'
   have := hFfin.to_subtype
   obtain ⟨N, hN⟩ := Finite.bddAbove_range g
@@ -361,11 +371,12 @@ private theorem not_compact (C : Ty → Type u) : ¬ (syntacticLogic C).Compact 
     rintro _ ⟨φ, hφ, rfl⟩ env
     have e := hg ⟨φ, hφ⟩
     simp only at e
-    rw [← e, denote_quote]
+    rw [← e]
+    refine (eval_denote_quote_axiom I env _).2 ?_
     exact eval_of_card I _ env 0 (hinj env) (by have := hN (Set.mem_range_self (⟨φ, hφ⟩ : F)); simp; omega))
     (fun a _ => Classical.choice (hI a))
-  change (Term.eval I _ (denote (quote (Term.dedekindInfinite (C := C))))).down at key
-  rw [denote_quote, eval_dedekindInfinite] at key
+  change (Term.eval I _ (denote (quoteTy (Term.dedekindInfinite (C := C))))).down at key
+  rw [denote_quoteTy, eval_dedekindInfinite] at key
   obtain ⟨f, hf, hnf⟩ := key
   exact hnf (Finite.injective_iff_surjective.1 hf)
 

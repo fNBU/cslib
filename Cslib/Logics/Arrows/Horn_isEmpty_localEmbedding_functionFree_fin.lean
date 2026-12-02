@@ -169,21 +169,22 @@ theorem closedUnder_fact (p : Pred) (c : Const) (M : Set (GroundAtom Pred Const)
 theorem entails_fact_self (p : Pred) (c : Const) :
     (FunctionFreeHorn.syntacticLogic Pred Var Const arity).Entails {factC (arity := arity) Var p c}
       (atomC (arity := arity) Var p c) := by
-  intro M hM σ g hg
-  rw [denote_atomC] at hg
+  intro M hM σ
   have := (closedUnder_fact p c M).1 (hM _ rfl)
-  exact (GroundAtom.matches_toAtom σ).1 hg ▸ this
+  exact ⟨gnd arity p c, this, by rw [denote_atomC]; exact (GroundAtom.matches_toAtom σ).2 rfl⟩
 
 /-- A fact does not entail the atom of another constant. -/
 theorem not_entails_fact_other (p : Pred) (hp : 0 < arity p) {a b : Const} (hab : a ≠ b) :
     ¬ (FunctionFreeHorn.syntacticLogic Pred Var Const arity).Entails {factC (arity := arity) Var p a}
       (atomC (arity := arity) Var p b) := by
   intro h
-  have := h {gnd arity p a} (by
+  obtain ⟨g, hg, hm⟩ := h {gnd arity p a} (by
     rintro _ rfl
-    exact (closedUnder_fact p a _).2 rfl) (fun _ => none) (gnd arity p b)
-    (by rw [denote_atomC]; exact (GroundAtom.matches_toAtom _).2 rfl)
-  have h2 : List.replicate (arity p) b = List.replicate (arity p) a := congrArg GroundAtom.args this
+    exact (closedUnder_fact p a _).2 rfl) (fun _ => none)
+  rw [denote_atomC] at hm
+  have := (GroundAtom.matches_toAtom _).1 hm
+  rw [hg] at this
+  have h2 : List.replicate (arity p) b = List.replicate (arity p) a := (congrArg GroundAtom.args this).symm
   have h3 : b ∈ List.replicate (arity p) a := h2 ▸ List.mem_replicate.2 ⟨hp.ne', rfl⟩
   exact hab (List.eq_of_mem_replicate h3).symm
 
@@ -192,20 +193,18 @@ theorem not_entails_rule (p : Pred) (x : Var) (b : Const) :
     ¬ (FunctionFreeHorn.syntacticLogic Pred Var Const arity).Entails {ruleC (arity := arity) p x b}
       (atomC (arity := arity) Var p b) := by
   intro h
-  have := h ∅ (by
+  obtain ⟨g, hg, -⟩ := h ∅ (by
     rintro _ rfl σ hσ
     rw [denote_ruleC] at hσ
     obtain ⟨g, hg, _⟩ := hσ _ (Finset.mem_singleton_self _)
-    exact absurd hg (Set.notMem_empty _)) (fun _ => none) (gnd arity p b)
-    (by rw [denote_atomC]; exact (GroundAtom.matches_toAtom _).2 rfl)
-  exact Set.notMem_empty _ this
+    exact absurd hg (Set.notMem_empty _)) (fun _ => none)
+  exact Set.notMem_empty _ hg
 
 /-- The rule and a fact entail the head of the rule. -/
 theorem entails_rule_fact (p : Pred) (x : Var) (a b : Const) :
     (FunctionFreeHorn.syntacticLogic Pred Var Const arity).Entails
       {ruleC (arity := arity) p x b, factC (arity := arity) Var p a} (atomC (arity := arity) Var p b) := by
-  intro M hM σ g hg
-  rw [denote_atomC] at hg
+  intro M hM σ
   have ha := (closedUnder_fact p a M).1 (hM _ (Or.inr rfl))
   have hr := hM _ (Or.inl rfl)
   rw [denote_ruleC] at hr
@@ -215,7 +214,7 @@ theorem entails_rule_fact (p : Pred) (x : Var) (a b : Const) :
     subst hb'
     exact ⟨gnd arity p a, ha, rfl, forall₂_replicate_denotes _ x a rfl _⟩) (gnd arity p b)
     ((GroundAtom.matches_toAtom _).2 rfl)
-  exact (GroundAtom.matches_toAtom σ).1 hg ▸ this
+  exact ⟨gnd arity p b, this, by rw [denote_atomC]; exact (GroundAtom.matches_toAtom σ).2 rfl⟩
 
 end Source
 

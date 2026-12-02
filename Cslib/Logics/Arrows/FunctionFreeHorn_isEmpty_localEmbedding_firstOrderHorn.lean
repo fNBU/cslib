@@ -147,18 +147,18 @@ theorem FunctionFreeHorn.isEmpty_localEmbedding_firstOrderHorn (L : Language.{u,
   have hdenote : ∀ a : FirstOrderHorn.Atom L Var, FirstOrderHorn.denote (FirstOrderHorn.quoteRule ⟨a, []⟩) =
       (⟨a, []⟩ : FirstOrderHorn.Rule L Var) := fun a => FirstOrderHorn.denote_quoteRule _
   have h1 : (FirstOrderHorn.syntacticLogic L Var).Entails {φ1} q := by
-    intro M hM σ
+    intro M hM
     rw [FirstOrderHorn.denote_quoteAtom]
-    have := hM ⟨a1, []⟩ ⟨φ1, rfl, hdenote a1⟩ σ (fun b hb => absurd hb (List.not_mem_nil))
+    have := hM ⟨a1, []⟩ ⟨φ1, rfl, hdenote a1⟩ FirstOrderHorn.queryConstants (fun b hb => absurd hb (List.not_mem_nil))
     exact this
   have h2 : ¬ (FirstOrderHorn.syntacticLogic L Var).Entails {φ2} q := by
     intro h
-    let M : Set (FirstOrderHorn.HerbrandAtom L) := {a | ∀ i : Fin a.arity, FirstOrderHornSource.IsFuncOfFunc (a.args i)}
-    have hM : M ∈ (⟨FirstOrderHorn.denote '' {φ2}⟩ : FirstOrderHorn.Program L Var).models := by
+    let M : Set (FirstOrderHorn.Atom L (Var ⊕ Unit)) := {a | ∀ i : Fin a.arity, FirstOrderHornSource.IsFuncOfFunc (a.args i)}
+    have hM : M ∈ FirstOrderHorn.extendedModels (FirstOrderHorn.denote '' {φ2}) := by
       rintro r ⟨_, rfl, rfl⟩ σ _
       rw [hdenote a2]
       exact fun _ => ⟨⟨0, hn⟩, trivial⟩
-    have := h M hM (fun _ => .var ())
+    have := h M hM
     rw [FirstOrderHorn.denote_quoteAtom] at this
     obtain ⟨j, hj⟩ := this ⟨0, hm⟩
     exact hj

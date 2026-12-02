@@ -28,7 +28,7 @@ def onSort : ConstrainedHorn.PhraseSort → FirstOrderLogic.PhraseSort
   | .atom => .formula
   | .formula => .formula
   | .head => .formula
-  | .clause => .formula
+  | .clause => .«axiom»
 
 /-- The target syntax: first-order logic over the background language and the predicate language. -/
 abbrev Target : Signature.{0, u} :=
@@ -74,7 +74,8 @@ def template : (c : (ConstrainedHorn.signature L Pred Var arity).Constructor) �
       fun u => .hole ⟨u, rfl⟩
   | .headAtom => .hole ⟨(), rfl⟩
   | .headFormula => .hole ⟨(), rfl⟩
-  | .clause n =>
+  | .clause n => tcon (H := Holes L Pred Var arity (.clause n)) L Pred Var arity
+      (FirstOrderLogic.Constructor.«axiom») fun _ =>
     imp (H := Holes L Pred Var arity (.clause n)) L Pred Var arity (.hole ⟨none, rfl⟩)
       ((List.finRange n).foldr
         (fun i acc => imp (H := Holes L Pred Var arity (.clause n)) L Pred Var arity (.hole ⟨some (some i), rfl⟩) acc)
@@ -147,6 +148,7 @@ noncomputable def targetAlgebra : (c : (Target L Pred Var arity).Constructor) �
   | .falsum => fun _ _ => False
   | .imp => fun args v => args false v → args true v
   | .all x => fun args v => ∀ a : M, args () (Function.update v x a)
+  | .«axiom» => fun args => args ()
 
 theorem denote_target_eq {s : FirstOrderLogic.PhraseSort} (φ : Closed (Target L Pred Var arity) s) :
     FirstOrderLogic.denote (L := L.sum (ConstrainedHorn.predicateLanguage arity)) M φ =

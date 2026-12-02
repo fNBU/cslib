@@ -32,11 +32,11 @@ theorem FirstOrderHorn.isEmpty_localEmbedding_hornEquality (L : Language.{u, u})
     simp [HornEquality.denote_quoteAtom, HornEquality.Atom.Holds, HornEquality.Atom.toFormula]
   have h := (e.entails_iff ∅ _ trivial).2 hq
   rw [Set.image_empty] at h
-  have hmodel : (∅ : Set (HerbrandAtom L)) ∈
-      (⟨FirstOrderHorn.denote '' (∅ : Set (Closed (FirstOrderHorn.signature L Var) .rule))⟩ :
-        Program L Var).models := by
+  have hmodel : (∅ : Set (Atom L (Var ⊕ Unit))) ∈
+      FirstOrderHorn.extendedModels
+        (FirstOrderHorn.denote '' (∅ : Set (Closed (FirstOrderHorn.signature L Var) .rule))) := by
     intro r hr
     exact absurd (Set.image_empty _ ▸ hr) (Set.notMem_empty r)
-  exact h ∅ hmodel (fun _ => .var ())
+  exact h ∅ hmodel
 
 end Cslib.Logic

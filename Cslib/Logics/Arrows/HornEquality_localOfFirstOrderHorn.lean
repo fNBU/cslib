@@ -74,13 +74,13 @@ private theorem denote_apply :
     exact congrArg List.ofFn (funext fun i => denote_apply (args (some i)))
 
 @[instance_reducible]
-private def herbrandStructure (S : Set (FirstOrderHorn.HerbrandAtom L)) :
-    L.Structure (ULift.{u} (L.Term Unit)) where
+private def herbrandStructure (S : Set (FirstOrderHorn.Atom L (Var ⊕ Unit))) :
+    L.Structure (ULift.{u} (L.Term (Var ⊕ Unit))) where
   funMap f ts := ⟨Term.func f fun i => (ts i).down⟩
-  RelMap r ts := (⟨_, r, fun i => (ts i).down⟩ : FirstOrderHorn.HerbrandAtom L) ∈ S
+  RelMap r ts := (⟨_, r, fun i => (ts i).down⟩ : FirstOrderHorn.Atom L (Var ⊕ Unit)) ∈ S
 
-private theorem realize_down (S : Set (FirstOrderHorn.HerbrandAtom L)) {α : Type*} (t : L.Term α)
-    (σ : α → ULift.{u} (L.Term Unit)) :
+private theorem realize_down (S : Set (FirstOrderHorn.Atom L (Var ⊕ Unit))) {α : Type*} (t : L.Term α)
+    (σ : α → ULift.{u} (L.Term (Var ⊕ Unit))) :
     (@Term.realize L _ (herbrandStructure S) α σ t).down = t.subst fun x => (σ x).down := by
   induction t with
   | var x => rfl
@@ -93,9 +93,9 @@ private theorem holds_atomOf {M : Type*} [L.Structure M] (a : FirstOrderHorn.Ato
     (atomOf a).Holds M v ↔ Structure.RelMap a.rel (fun i => (a.args i).realize v) := by
   simp [atomOf, HornEquality.Atom.Holds, HornEquality.Atom.toFormula]
 
-private theorem derives_holds {P : FirstOrderHorn.Program L Var}
-    {M : Type*} [L.Structure M] (hM : ∀ r ∈ P.rules, (ruleOf r).Holds M)
-    {a : FirstOrderHorn.HerbrandAtom L} (h : P.Derives a) (w : Unit → M) :
+private theorem derives_holds {R : Set (FirstOrderHorn.Rule L Var)}
+    {M : Type*} [L.Structure M] (hM : ∀ r ∈ R, (ruleOf r).Holds M)
+    {a : FirstOrderHorn.Atom L (Var ⊕ Unit)} (h : FirstOrderHorn.ExtendedDerives R a) (w : Var ⊕ Unit → M) :
     Structure.RelMap a.rel (fun i => (a.args i).realize w) := by
   induction h with
   | @rule r hr σ _ ih =>
@@ -108,45 +108,39 @@ private theorem derives_holds {P : FirstOrderHorn.Program L Var}
     obtain ⟨b', hb', rfl⟩ := List.mem_map.1 hb
     exact (key b').2 (ih b' hb')
 
-/-- With at most one variable, entailment of a query by Horn clauses with equality is derivability of all its instances. -/
-private theorem entails_atomOf_iff [Subsingleton Var] (P : FirstOrderHorn.Program L Var)
-    (a : FirstOrderHorn.Atom L Var) :
-    (HornEquality.entailmentSystem L Var).Entails (ruleOf '' P.rules) (atomOf a) ↔
-      ∀ σ : Var → L.Term Unit, P.Derives (a.subst σ) := by
+/-- Entailment of a query by Horn clauses with equality is derivability of the query with its variables as constants. -/
+private theorem entails_atomOf_iff (R : Set (FirstOrderHorn.Rule L Var)) (a : FirstOrderHorn.Atom L Var) :
+    (HornEquality.entailmentSystem L Var).Entails (ruleOf '' R) (atomOf a) ↔
+      FirstOrderHorn.ExtendedDerives R (a.subst FirstOrderHorn.queryConstants) := by
   constructor
-  · intro h σ
-    let inst : L.Structure (ULift.{u} (L.Term Unit)) := herbrandStructure {b | P.Derives b}
-    have hmod : ∀ r ∈ ruleOf '' P.rules, r.Holds (ULift.{u} (L.Term Unit)) := by
+  · intro h
+    let inst : L.Structure (ULift.{u} (L.Term (Var ⊕ Unit))) :=
+      herbrandStructure {b | FirstOrderHorn.ExtendedDerives R b}
+    have hmod : ∀ r ∈ ruleOf '' R, r.Holds (ULift.{u} (L.Term (Var ⊕ Unit))) := by
       rintro _ ⟨r, hr, rfl⟩ v hv
       refine (holds_atomOf r.head v).2 ?_
-      change P.Derives ⟨_, r.head.rel, fun i => (Term.realize v (r.head.args i)).down⟩
+      change FirstOrderHorn.ExtendedDerives R ⟨_, r.head.rel, fun i => (Term.realize v (r.head.args i)).down⟩
       simp only [realize_down]
-      refine FirstOrderHorn.Program.Derives.rule hr (fun x => (v x).down) fun b hb => ?_
+      refine FirstOrderHorn.ExtendedDerives.rule hr (fun x => (v x).down) fun b hb => ?_
       have := (holds_atomOf b v).1 (hv _ (List.mem_map_of_mem hb))
-      change P.Derives ⟨_, b.rel, fun i => (Term.realize v (b.args i)).down⟩ at this
+      change FirstOrderHorn.ExtendedDerives R ⟨_, b.rel, fun i => (Term.realize v (b.args i)).down⟩ at this
       simp only [realize_down] at this
       exact this
-    have h1 := @h (ULift.{u} (L.Term Unit)) inst ⟨⟨Term.var ()⟩⟩ hmod
-      (fun x => (⟨σ x⟩ : ULift.{u} (L.Term Unit)))
-    have h2 := (holds_atomOf (M := ULift.{u} (L.Term Unit)) a _).1 h1
+    have h1 := @h (ULift.{u} (L.Term (Var ⊕ Unit))) inst ⟨⟨Term.var (Sum.inr ())⟩⟩ hmod
+      (fun x => (⟨FirstOrderHorn.queryConstants x⟩ : ULift.{u} (L.Term (Var ⊕ Unit))))
+    have h2 := (holds_atomOf (M := ULift.{u} (L.Term (Var ⊕ Unit))) a _).1 h1
     simp only [Structure.RelMap, inst, Set.mem_ofPred_eq, realize_down] at h2
     exact h2
   · intro h M _ hne hM v
     refine (holds_atomOf a v).2 ?_
-    obtain ⟨w, hw⟩ : ∃ w : Unit → M, ∀ x, w () = v x := by
-      rcases isEmpty_or_nonempty Var with hV | ⟨⟨x₀⟩⟩
-      · exact ⟨fun _ => Classical.choice hne, fun x => hV.elim x⟩
-      · exact ⟨fun _ => v x₀, fun x => by rw [Subsingleton.elim x₀ x]⟩
-    have := derives_holds (fun r hr => hM _ ⟨r, hr, rfl⟩) (h fun _ => .var ()) w
-    simp only [FirstOrderHorn.Atom.subst, Term.realize_subst, Term.realize] at this
-    have e : (fun _ : Var => w ()) = v := funext hw
-    rw [e] at this
-    exact this
+    have := derives_holds (fun r hr => hM _ ⟨r, hr, rfl⟩) h (Sum.elim v fun _ => Classical.choice hne)
+    simpa only [FirstOrderHorn.Atom.subst, Term.realize_subst, Term.realize, FirstOrderHorn.queryConstants,
+      Sum.elim_inl] using this
 
 end HornEquality
 
-/-- Every constructor is translated to itself. The statement needs `Subsingleton Var`: Horn clauses with equality read the variables of a query as ranging over every structure, and Horn programs read them as ranging over the Herbrand universe, which can have fewer elements. -/
-def HornEquality.localOfFirstOrderHorn (L : Language.{u, u}) (Var : Type u) [Subsingleton Var] :
+/-- Every constructor is translated to itself. -/
+def HornEquality.localOfFirstOrderHorn (L : Language.{u, u}) (Var : Type u) :
     LocalEmbedding (FirstOrderHorn.syntacticLogic L Var) (HornEquality.syntacticLogic L Var) where
   translation := HornEquality.firstOrderHornTranslation L Var
   onSort_sentence := rfl
@@ -164,7 +158,7 @@ def HornEquality.localOfFirstOrderHorn (L : Language.{u, u}) (Var : Type u) [Sub
     have hq : HornEquality.denote ((HornEquality.firstOrderHornTranslation L Var).applyCast rfl q) =
         HornEquality.atomOf (FirstOrderHorn.denote q) := HornEquality.denote_apply q
     refine (Iff.of_eq (congrArg₂ (HornEquality.entailmentSystem L Var).Entails himage hq)).trans ?_
-    exact (HornEquality.entails_atomOf_iff ⟨FirstOrderHorn.denote '' T⟩ _).trans
-      (FirstOrderHorn.entails_iff_forall_derives T q).symm
+    exact (HornEquality.entails_atomOf_iff (FirstOrderHorn.denote '' T) _).trans
+      (FirstOrderHorn.entails_iff_extendedDerives T q).symm
 
 end Cslib.Logic

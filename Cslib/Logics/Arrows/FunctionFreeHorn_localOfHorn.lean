@@ -97,9 +97,9 @@ noncomputable def FunctionFreeHorn.localOfHorn (Atom Var Const : Type u) [Decida
     change (∀ M : Set (FunctionFreeHorn.GroundAtom Atom Const),
         (∀ φ ∈ (fun φ => ((FunctionFreeHorn.LocalOfHorn.translation Atom Var Const).apply φ).castSort rfl) '' T,
           FunctionFreeHorn.ClosedUnder M (FunctionFreeHorn.denote φ : FunctionFreeHorn.Rule Atom Var Const)) →
-        ∀ σ g, (FunctionFreeHorn.denote
+        ∀ σ : Var → Option Const, ∃ g ∈ M, (FunctionFreeHorn.denote
           (((FunctionFreeHorn.LocalOfHorn.translation Atom Var Const).apply q).castSort rfl) :
-            FunctionFreeHorn.Atom Atom Var Const).Matches σ g → g ∈ M) ↔
+            FunctionFreeHorn.Atom Atom Var Const).Matches σ g) ↔
       ∀ I ∈ (Horn.Program.mk (Horn.denote '' T)).models, Horn.denote q ∈ I
     constructor
     · intro h I hI
@@ -119,10 +119,12 @@ noncomputable def FunctionFreeHorn.localOfHorn (Atom Var Const : Type u) [Decida
         have hb' : b = g'.pred := this
         rw [hb']
         exact hg'.2
-      have := h _ hM (fun _ => none) ⟨Horn.denote q, []⟩ (by rw [hq]; exact ⟨rfl, .nil⟩)
-      exact this.2
-    · intro h M hM σ g hg
+      obtain ⟨g, hgM, hg⟩ := h _ hM (fun _ => none)
       rw [hq] at hg
+      have hp' : Horn.denote q = g.pred := hg.1
+      rw [hp']
+      exact hgM.2
+    · intro h M hM σ
       have hI : {a | (⟨a, []⟩ : FunctionFreeHorn.GroundAtom Atom Const) ∈ M} ∈
           (Horn.Program.mk (Horn.denote '' T)).models := by
         rintro _ ⟨φ, hφ, rfl⟩ hbody
@@ -133,12 +135,6 @@ noncomputable def FunctionFreeHorn.localOfHorn (Atom Var Const : Type u) [Decida
         intro b hb
         obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hb
         exact ⟨⟨x, []⟩, hbody hx, rfl, .nil⟩
-      obtain ⟨hp, ha⟩ := hg
-      have hp' : Horn.denote q = g.pred := hp
-      have hargs : g.args = [] := (List.forall₂_nil_left_iff.1 ha)
-      have key := h _ hI
-      obtain ⟨p, a⟩ := g
-      simp only at hp' hargs
-      subst hp' hargs
-      exact key
+      exact ⟨⟨Horn.denote q, []⟩, h _ hI, by rw [hq]; exact ⟨rfl, .nil⟩⟩
+
 end Cslib.Logic

@@ -22,11 +22,25 @@ namespace HigherOrder
 def sortTy : FirstOrderLogic.PhraseSort → Ty
   | .term => .ind
   | .formula => .prop
+  | .«axiom» => .prop
+
+/-- The sort that a first-order sort is translated to. -/
+def sortOf : FirstOrderLogic.PhraseSort → PhraseSort
+  | .term => .ty .ind
+  | .formula => .ty .prop
+  | .«axiom» => .«axiom»
+
+/-- A term read at the sort that its first-order sort is translated to. -/
+def toDenotation {C : Ty → Type} : (s : FirstOrderLogic.PhraseSort) → Term C (sortTy s) →
+    Denotation C (sortOf s)
+  | .term => fun t => t
+  | .formula => fun t => t
+  | .«axiom» => fun t => t
 
 /-- Apply a phrase of type `ind → … → ind → b` to `n` phrases of type `ind`. -/
-def appsPhrase {C : Ty → Type} {H : Ty → Type} :
-    (n : ℕ) → {b : Ty} → Phrase (signature C) H (Ty.arrows n b) →
-      (Fin n → Phrase (signature C) H .ind) → Phrase (signature C) H b
+def appsPhrase {C : Ty → Type} {H : PhraseSort → Type} :
+    (n : ℕ) → {b : Ty} → Phrase (signature C) H (.ty (Ty.arrows n b)) →
+      (Fin n → Phrase (signature C) H (.ty .ind)) → Phrase (signature C) H (.ty b)
   | 0, _, f, _ => f
   | n + 1, _, f, xs =>
     appsPhrase n (Phrase.con (S := signature C) (Constructor.app .ind (Ty.arrows n _))
@@ -36,8 +50,8 @@ def appsPhrase {C : Ty → Type} {H : Ty → Type} :
 
 /-- The evaluation algebra inside `denote`. -/
 def denoteAlg (C : Ty → Type) : ∀ c : (signature C).Constructor,
-    (∀ p : (signature C).Position c, Term C ((signature C).argSort c p)) →
-      Term C ((signature C).result c) :=
+    (∀ p : (signature C).Position c, Denotation C ((signature C).argSort c p)) →
+      Denotation C ((signature C).result c) :=
   fun c => match c with
       | .var _ x => fun _ => Term.var x
       | .const _ c => fun _ => Term.const c
@@ -47,13 +61,15 @@ def denoteAlg (C : Ty → Type) : ∀ c : (signature C).Constructor,
       | .imp => fun args => Term.imp (args false) (args true)
       | .all a x => fun args => Term.all a x (args PUnit.unit)
       | .eq _ => fun args => Term.eq (args false) (args true)
+      | .«axiom» => fun args => args PUnit.unit
 
-theorem denote_eq_fold {C : Ty → Type} {a : Ty} (φ : Closed (signature C) a) :
-    denote φ = Phrase.fold (S := signature C) (X := Term C) (denoteAlg C) φ := rfl
+theorem denote_eq_fold {C : Ty → Type} {s : PhraseSort} (φ : Closed (signature C) s) :
+    denote φ = Phrase.fold (S := signature C) (X := Denotation C) (denoteAlg C) φ := rfl
 
-theorem foldWith_appsPhrase {C : Ty → Type} {H : Ty → Type} (env : ∀ t, H t → Term C t) :
-    ∀ (n : ℕ) {b : Ty} (f : Phrase (signature C) H (Ty.arrows n b))
-      (xs : Fin n → Phrase (signature C) H .ind),
+theorem foldWith_appsPhrase {C : Ty → Type} {H : PhraseSort → Type}
+    (env : ∀ t, H t → Denotation C t) :
+    ∀ (n : ℕ) {b : Ty} (f : Phrase (signature C) H (.ty (Ty.arrows n b)))
+      (xs : Fin n → Phrase (signature C) H (.ty .ind)),
     (appsPhrase n f xs).foldWith (denoteAlg C) env =
       appN n (f.foldWith (denoteAlg C) env) fun i => (xs i).foldWith (denoteAlg C) env
   | 0, _, f, xs => rfl
@@ -64,7 +80,7 @@ theorem foldWith_appsPhrase {C : Ty → Type} {H : Ty → Type} (env : ∀ t, H 
 /-- The translation of first-order syntax, naming the variable `x` by `name x`. -/
 def firstOrderTranslation (L : Language.{0, 0}) (Var : Type) (name : Var → ℕ) :
     Translation (FirstOrderLogic.signature L Var) (signature (FirstOrderConstant L)) where
-  onSort := sortTy
+  onSort := sortOf
   template c := match c with
     | .var x => Phrase.con (S := signature (FirstOrderConstant L)) (Constructor.var .ind (name x))
         fun p => p.elim
@@ -78,6 +94,8 @@ def firstOrderTranslation (L : Language.{0, 0}) (Var : Type) (name : Var → ℕ
     | .imp => Phrase.con (S := signature (FirstOrderConstant L)) Constructor.imp
         fun p => Phrase.hole ⟨p, rfl⟩
     | .all x => Phrase.con (S := signature (FirstOrderConstant L)) (Constructor.all .ind (name x))
+        fun p => Phrase.hole ⟨p, rfl⟩
+    | .«axiom» => Phrase.con (S := signature (FirstOrderConstant L)) Constructor.«axiom»
         fun p => Phrase.hole ⟨p, rfl⟩
 
 /-- The term of higher-order logic that a first-order phrase is translated to, as an algebra of first-order syntax. -/
@@ -93,6 +111,7 @@ def termAlg (L : Language.{0, 0}) (Var : Type) (name : Var → ℕ) :
   | .falsum => fun _ => Term.bot
   | .imp => fun args => Term.imp (args false) (args true)
   | .all x => fun args => Term.all .ind (name x) (args ())
+  | .«axiom» => fun args => args ()
 
 /-- The term that a first-order phrase is translated to. -/
 abbrev foldTerm {L : Language.{0, 0}} {Var : Type} (name : Var → ℕ) {s : FirstOrderLogic.PhraseSort}
@@ -103,10 +122,10 @@ abbrev foldTerm {L : Language.{0, 0}} {Var : Type} (name : Var → ℕ) {s : Fir
 theorem denote_apply (L : Language.{0, 0}) (Var : Type) (name : Var → ℕ)
     {s : FirstOrderLogic.PhraseSort} (φ : Closed (FirstOrderLogic.signature L Var) s) :
     denote ((firstOrderTranslation L Var name).apply φ) =
-      foldTerm name φ := by
+      toDenotation s (foldTerm name φ) := by
   refine (denote_eq_fold _).trans (Translation.fold_apply (firstOrderTranslation L Var name)
-    (X := fun s => Term (FirstOrderConstant L) (sortTy s)) (Y := Term (FirstOrderConstant L))
-    (termAlg L Var name) (denoteAlg _) (fun _ x => x) ?_ φ)
+    (X := fun s => Term (FirstOrderConstant L) (sortTy s)) (Y := Denotation (FirstOrderConstant L))
+    (termAlg L Var name) (denoteAlg _) toDenotation ?_ φ)
   intro c args
   cases c with
   | var x => rfl
@@ -120,6 +139,7 @@ theorem denote_apply (L : Language.{0, 0}) (Var : Type) (name : Var → ℕ)
   | falsum => rfl
   | imp => rfl
   | all x => rfl
+  | «axiom» => rfl
 
 section semantics
 
@@ -133,6 +153,7 @@ def toSem : (s : FirstOrderLogic.PhraseSort) → FirstOrderLogic.Denotation Var 
     (sortTy s).Sem M
   | .term => fun f env => f (assignment name env)
   | .formula => fun f env => ⟨f (assignment name env)⟩
+  | .«axiom» => fun f env => ⟨f (assignment name env)⟩
 
 open Classical in
 theorem assignment_update (hname : Function.Injective name) (env : Env M) (x : Var) (d : M) :
@@ -187,6 +208,7 @@ theorem eval_fold (hname : Function.Injective name)
     refine congrArg ULift.up (propext (forall_congr' fun d => ?_))
     refine Iff.of_eq ((congrArg ULift.down (ih () (env.update .ind (name x) d))).trans ?_)
     exact congrArg (FirstOrderLogic.denote M (args ())) (assignment_update name hname env x d)
+  | «axiom» => exact ih () env
 
 open Classical in
 /-- An environment that gives the variable named `name x` the value `v x` at type `ind`. -/
@@ -205,7 +227,7 @@ theorem assignment_environment [Nonempty M] (hname : Function.Injective name) (v
 
 
 theorem entails_fold_iff (L : Language.{0, 0}) (Var : Type) (name : Var → ℕ)
-    (hname : Function.Injective name) (T : Set (Closed (FirstOrderLogic.signature L Var) .formula))
+    (hname : Function.Injective name) (T : Set (Closed (FirstOrderLogic.signature L Var) .«axiom»))
     (q : Closed (FirstOrderLogic.signature L Var) .formula) :
     (entailmentSystem.{0, 0} (FirstOrderConstant L)).Entails
         ((fun φ => (show Term (FirstOrderConstant L) .prop from foldTerm name φ)) '' T) (foldTerm name q) ↔
@@ -250,7 +272,7 @@ noncomputable def HigherOrder.localOfFirstOrder (L : Language.{0, 0}) (Var : Typ
     have hc : ∀ {s : FirstOrderLogic.PhraseSort} (φ : Closed (FirstOrderLogic.signature L Var) s),
         denote (((firstOrderTranslation L Var (Classical.choose (Countable.exists_injective_nat Var))).apply
           φ).castSort rfl) =
-          foldTerm (Classical.choose (Countable.exists_injective_nat Var)) φ :=
+          toDenotation s (foldTerm (Classical.choose (Countable.exists_injective_nat Var)) φ) :=
       fun φ => by rw [Phrase.castSort_rfl]; exact denote_apply L Var _ φ
     refine Iff.trans (Iff.of_eq ?_)
       (entails_fold_iff L Var _ (Classical.choose_spec (Countable.exists_injective_nat Var)) T q)

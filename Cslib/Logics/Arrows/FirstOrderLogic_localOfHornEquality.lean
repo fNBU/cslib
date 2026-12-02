@@ -20,11 +20,11 @@ universe u
 
 namespace FirstOrderLogic
 
-/-- The sorts of Horn logic with equality in first-order logic: terms are terms, atoms and rules are formulas. -/
+/-- The sorts of Horn logic with equality in first-order logic: terms are terms, atoms are formulas and rules are axioms. -/
 def sortOfHornEquality : HornEquality.PhraseSort → FirstOrderLogic.PhraseSort
   | .term => .term
   | .atom => .formula
-  | .rule => .formula
+  | .rule => .«axiom»
 
 /-- The implication from the body atoms, in order, to the head: `b₁ → (b₂ → … → head)`. -/
 def implyChain {H : FirstOrderLogic.PhraseSort → Type*} {L : Language.{u, u}} {Var : Type u} :
@@ -52,8 +52,9 @@ def FirstOrderLogic.translationOfHornEquality (L : Language.{u, u}) (Var : Type 
         fun i => .hole ⟨i, rfl⟩
     | .equal => Phrase.con (S := FirstOrderLogic.signature L Var) FirstOrderLogic.Constructor.equal
         fun b => .hole ⟨b, rfl⟩
-    | .rule n => FirstOrderLogic.implyChain (L := L) (Var := Var)
-        (List.ofFn fun i : Fin n => .hole ⟨some i, rfl⟩) (.hole ⟨none, rfl⟩)
+    | .rule n => Phrase.con (S := FirstOrderLogic.signature L Var) FirstOrderLogic.Constructor.«axiom»
+        fun _ => FirstOrderLogic.implyChain (L := L) (Var := Var)
+          (List.ofFn fun i : Fin n => .hole ⟨some i, rfl⟩) (.hole ⟨none, rfl⟩)
 
 namespace FirstOrderLogic
 
@@ -109,7 +110,8 @@ theorem denote_translate (L : Language.{u, u}) (Var : Type u) (M : Type u) [L.St
   | rule n =>
     funext v
     change ((∀ b ∈ List.ofFn (fun i => args (some i)), b.Holds M v) → (args none).Holds M v) =
-      Phrase.foldWith (X := FirstOrderLogic.Denotation Var M) _ _ (implyChain _ _) v
+      Phrase.foldWith (X := FirstOrderLogic.Denotation Var M) _ _
+        (Phrase.con (S := FirstOrderLogic.signature L Var) FirstOrderLogic.Constructor.«axiom» fun _ => implyChain _ _) v
     refine Eq.trans ?_ (foldWith_implyChain M _ (fun _ _ => rfl) _ _ _ v).symm
     refine propext (imp_congr_left ?_)
     constructor

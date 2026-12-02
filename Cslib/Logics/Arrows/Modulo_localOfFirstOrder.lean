@@ -32,6 +32,7 @@ def localOfFirstOrderConstructor (L : Language.{u, u}) (Var : Type u) :
   | .falsum => .falsum
   | .imp => .imp
   | .all x => .all x
+  | .axiom => .axiom
 
 /-- The translation of syntax that renames each constructor. -/
 def localOfFirstOrderTranslation (L : Language.{u, u}) (Var : Type u) :
@@ -47,6 +48,7 @@ def localOfFirstOrderTranslation (L : Language.{u, u}) (Var : Type u) :
     | falsum => exact Phrase.con (S := S) Constructor.falsum fun p => p.elim
     | imp => exact Phrase.con (S := S) Constructor.imp fun i => .hole ⟨i, rfl⟩
     | all x => exact Phrase.con (S := S) (Constructor.all x) fun i => .hole ⟨i, rfl⟩
+    | «axiom» => exact Phrase.con (S := S) Constructor.axiom fun i => .hole ⟨i, rfl⟩
 
 /-- Evaluating the translation of a phrase in the structure on the sum with the empty language is evaluating the phrase. -/
 theorem denote_localOfFirstOrderTranslation (L : Language.{u, u}) (Var : Type u) (M : Type u) [Language.empty.Structure M]
@@ -67,12 +69,12 @@ def Modulo.localOfFirstOrder (L : Language.{u, u}) (Var : Type u) :
   onSort_query := rfl
   isTheory_image _ _ := trivial
   entails_iff T q _ := by
-    have key : ∀ (M : Type u) [Language.empty.Structure M] [L.Structure M]
-        (φ : Closed (FirstOrderLogic.signature L Var) .formula),
+    have key : ∀ (M : Type u) [Language.empty.Structure M] [L.Structure M] {s : FirstOrderLogic.PhraseSort}
+        (φ : Closed (FirstOrderLogic.signature L Var) s),
         letI : (Language.empty.sum L).Structure M := Language.sumStructure Language.empty L M
-        FirstOrderLogic.denote (Var := Var) M
-          ((Modulo.localOfFirstOrderTranslation L Var).applyCast rfl φ) = FirstOrderLogic.denote (Var := Var) M φ :=
-      fun M _ _ φ => Modulo.denote_localOfFirstOrderTranslation L Var M φ
+        FirstOrderLogic.denote (Var := Var) M ((Modulo.localOfFirstOrderTranslation L Var).apply φ) =
+          FirstOrderLogic.denote (Var := Var) M φ :=
+      fun M _ _ _ φ => Modulo.denote_localOfFirstOrderTranslation L Var M φ
     constructor
     · intro h M _ _ hT v
       let : Language.empty.Structure M := Language.emptyStructure
