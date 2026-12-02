@@ -25,14 +25,15 @@ namespace Cslib.Logic.FunctionFreeHorn
 
 open FirstOrder
 
-universe u
+universe u v w
 
-instance {Pred Const : Type u} [Nonempty Const] : Nonempty ((language Pred Const).Term Empty) :=
+instance {Pred : Type u} {arity : Pred → ℕ} {Const : Type w} [Nonempty Const] :
+    Nonempty ((language arity Const).Term Empty) :=
   ⟨constTerm (Classical.arbitrary Const)⟩
 
 open FirstOrder FirstOrder.Language in
-private theorem entails_congr {L : Language.{u, u}} {T₁ T₂ : L.Theory}
-    (h : ∀ (M : Type u) [L.Structure M] [Nonempty M], M ⊨ T₁ ↔ M ⊨ T₂) (q : L.Sentence) :
+private theorem entails_congr {L : Language.{u, v}} {T₁ T₂ : L.Theory}
+    (h : ∀ (M : Type (max u v)) [L.Structure M] [Nonempty M], M ⊨ T₁ ↔ M ⊨ T₂) (q : L.Sentence) :
     T₁ ⊨ᵇ q ↔ T₂ ⊨ᵇ q := by
   constructor
   · intro hq N v xs
@@ -42,75 +43,101 @@ private theorem entails_congr {L : Language.{u, u}} {T₁ T₂ : L.Theory}
     have : N.Carrier ⊨ T₂ := (h N.Carrier).1 N.is_model
     exact hq (Theory.ModelType.of T₂ N.Carrier) v xs
 
+open FirstOrder FirstOrder.Language in
+private theorem entails_query_congr {L : Language.{u, v}} {T : L.Theory} {q₁ q₂ : L.Sentence}
+    (h : ∀ (M : Type (max u v)) [L.Structure M] [Nonempty M], M ⊨ q₁ ↔ M ⊨ q₂) :
+    T ⊨ᵇ q₁ ↔ T ⊨ᵇ q₂ := by
+  constructor
+  · intro hq N v xs
+    rw [Subsingleton.elim v default, Subsingleton.elim xs default]
+    exact (h N.Carrier).1 (hq N default default)
+  · intro hq N v xs
+    rw [Subsingleton.elim v default, Subsingleton.elim xs default]
+    exact (h N.Carrier).2 (hq N default default)
+
 open FirstOrder FirstOrder.Language Structure in
-private theorem realize_constTerm {Pred Const : Type u} {M : Type*}
-    [(language Pred Const).Structure M] {α : Type*} (c : Const) (v : α → M) :
-    (constTerm (Pred := Pred) (α := α) c).realize v = interp (Pred := Pred) M c := by
-  change funMap (L := language Pred Const) (n := 0) c _ =
-    funMap (L := language Pred Const) (n := 0) c _
+private theorem realize_constTerm {Pred : Type u} {arity : Pred → ℕ} {Const : Type w} {M : Type*}
+    [(language arity Const).Structure M] {α : Type*} (c : Const) (v : α → M) :
+    (constTerm (arity := arity) (α := α) c).realize v = interp arity M c := by
+  change funMap (L := language arity Const) (n := 0) c _ =
+    funMap (L := language arity Const) (n := 0) c _
   exact congrArg _ (funext fun i => i.elim0)
 
 open FirstOrder FirstOrder.Language Structure in
-private theorem realize_groundAtom {Pred Const : Type u} {M : Type*}
-    [(language Pred Const).Structure M] {α : Type*} (g : GroundAtom Pred Const) (v : α → M) :
+private theorem realize_groundAtom {Pred : Type u} {arity : Pred → ℕ} {Const : Type w} {M : Type*}
+    [(language arity Const).Structure M] {α : Type*} (g : GroundAtom Pred Const)
+    (hg : g.WellFormed arity) (v : α → M) :
     (FirstOrderHorn.Atom.toFormula
-      (g.toFirstOrderHorn : FirstOrderHorn.Atom (language Pred Const) α)).Realize v ↔
-      M ⊨ g.toSentence := by
-  have h2 : M ⊨ g.toSentence ↔
+      (g.toFirstOrderHorn arity hg : FirstOrderHorn.Atom (language arity Const) α)).Realize v ↔
+      M ⊨ g.toSentence arity := by
+  have h2 : M ⊨ g.toSentence arity ↔
       (FirstOrderHorn.Atom.toFormula
-        (g.toFirstOrderHorn : FirstOrderHorn.Atom (language Pred Const) Empty)).Realize default :=
-    Iff.rfl
+        (g.toFirstOrderHorn arity hg : FirstOrderHorn.Atom (language arity Const) Empty)).Realize
+          (default : Empty → M) := by
+    rw [GroundAtom.toSentence, dite_eq_left_of_eq_true (eq_true hg.symm.symm)]
+    exact Iff.rfl
   rw [h2, FirstOrderHorn.Atom.realize_toFormula, FirstOrderHorn.Atom.realize_toFormula]
-  refine relMap_congr (M := M) g.pred rfl fun i => ?_
+  refine relMap_congr (M := M) (n := g.args.length) (m := g.args.length)
+    ⟨g.pred, hg.symm⟩ ⟨g.pred, hg.symm⟩ rfl rfl fun i => ?_
   change Term.realize _ (constTerm g.args[i]) = Term.realize _ (constTerm g.args[i])
   rw [realize_constTerm, realize_constTerm]
 
 open FirstOrder FirstOrder.Language Structure in
-private theorem realize_ruleToFOH {Pred Var Const : Type u} [DecidableEq Var] {M : Type*}
-    [(language Pred Const).Structure M] [Nonempty M] (r : Rule Pred Var Const) :
-    M ⊨ r.toFirstOrderHorn.toSentence ↔ M ⊨ r.toSentence := by
+private theorem realize_atomToFOH {Pred : Type u} {Var : Type v} {arity : Pred → ℕ} {Const : Type w}
+    {M : Type*} [(language arity Const).Structure M] (a : Atom Pred Var Const)
+    (ha : a.WellFormed arity) (v : Var → M) :
+    (FirstOrderHorn.Atom.toFormula (a.toFirstOrderHorn arity ha)).Realize v ↔
+      (a.toFormula arity).Realize v := by
+  have hd : a.args.length = arity a.pred := ha
+  rw [Atom.toFormula, dite_eq_left_of_eq_true (eq_true hd), FirstOrderHorn.Atom.realize_toFormula]
+  exact (Formula.realize_rel).symm
+
+open FirstOrder FirstOrder.Language Structure in
+private theorem realize_ruleToFOH {Pred : Type u} {Var : Type v} {arity : Pred → ℕ} {Const : Type w}
+    [DecidableEq Var] {M : Type*} [(language arity Const).Structure M] [Nonempty M]
+    (r : Rule Pred Var Const) (hr : r.WellFormed arity) :
+    M ⊨ (r.toFirstOrderHorn arity hr).toSentence ↔ M ⊨ r.toSentence arity := by
   rw [FirstOrderHorn.realize_toSentence_iff, Rule.toSentence, realize_forallClosure]
   refine forall_congr' fun v => ?_
   rw [Formula.realize_imp, Formula.realize_iInf]
-  refine imp_congr ?_ Iff.rfl
+  refine imp_congr ?_ (realize_atomToFOH _ hr.1 v)
   constructor
   · intro h b
-    exact h _ (List.mem_map_of_mem (Finset.mem_toList.2 b.2))
+    exact (realize_atomToFOH _ (hr.2 b.1 b.2) v).1
+      (h _ (List.mem_pmap.2 ⟨b.1, Finset.mem_toList.2 b.2, rfl⟩))
   · intro h b hb
-    obtain ⟨b0, hb0, rfl⟩ := List.mem_map.1 hb
-    exact h ⟨b0, Finset.mem_toList.1 hb0⟩
+    obtain ⟨b0, hb0, rfl⟩ := List.mem_pmap.1 hb
+    exact (realize_atomToFOH _ _ v).2 (h ⟨b0, Finset.mem_toList.1 hb0⟩)
 
 open FirstOrder FirstOrder.Language Structure in
-private theorem models_iff {Pred Var Const : Type u} [DecidableEq Var] {M : Type*}
-    [(language Pred Const).Structure M] [Nonempty M] (P : Program Pred Var Const)
-    (X : Finset (GroundAtom Pred Const)) :
-    M ⊨ (FirstOrderHorn.Program.theory
-      (⟨Rule.toFirstOrderHorn '' (↑P.rules : Set (Rule Pred Var Const)) ∪
-          (fun g => ⟨g.toFirstOrderHorn, []⟩) '' (↑X : Set (GroundAtom Pred Const))⟩ :
-            FirstOrderHorn.Program (language Pred Const) Var)) ↔ M ⊨ P.theory X := by
+private theorem models_iff {Pred : Type u} {Var : Type v} {arity : Pred → ℕ} {Const : Type w}
+    [DecidableEq Var] {M : Type*} [(language arity Const).Structure M] [Nonempty M]
+    (P : Program Pred Var Const) (hP : P.WellFormed arity) (X : Finset (GroundAtom Pred Const))
+    (hX : ∀ g ∈ X, g.WellFormed arity) :
+    M ⊨ FirstOrderHorn.Program.theory (Program.toFirstOrderHorn arity P X hP hX) ↔
+      M ⊨ P.theory arity X := by
   rw [Theory.model_iff, Theory.model_iff]
   constructor
   · rintro h φ (⟨r, hr, rfl⟩ | ⟨g, hg, rfl⟩)
-    · exact (realize_ruleToFOH r).1 (h _ ⟨_, Or.inl ⟨r, hr, rfl⟩, rfl⟩)
+    · exact (realize_ruleToFOH r (hP r hr)).1 (h _ ⟨_, Or.inl ⟨r, hr, rfl⟩, rfl⟩)
     · have := h _ ⟨_, Or.inr ⟨g, hg, rfl⟩, rfl⟩
       rw [FirstOrderHorn.realize_toSentence_iff] at this
       obtain ⟨c⟩ := (inferInstance : Nonempty M)
-      exact (realize_groundAtom g (fun _ : Var => c)).1 (this _ (by simp))
+      exact (realize_groundAtom g (hX g hg) (fun _ : Var => c)).1 (this _ (by simp))
   · rintro h φ ⟨_, (⟨r, hr, rfl⟩ | ⟨g, hg, rfl⟩), rfl⟩
-    · exact (realize_ruleToFOH r).2 (h _ (Or.inl ⟨r, hr, rfl⟩))
+    · exact (realize_ruleToFOH r (hP r hr)).2 (h _ (Or.inl ⟨r, hr, rfl⟩))
     · rw [FirstOrderHorn.realize_toSentence_iff]
       intro v _
-      exact (realize_groundAtom g v).2 (h _ (Or.inr ⟨g, hg, rfl⟩))
+      exact (realize_groundAtom g (hX g hg) v).2 (h _ (Or.inr ⟨g, hg, rfl⟩))
 
 /-- Function-free Horn → Horn with function symbols → first-order logic agrees with the direct embedding function-free Horn → first-order logic. -/
-theorem toFirstOrderHorn_trans_toFirstOrder_agrees (Pred Var Const : Type u) [DecidableEq Var]
-    [DecidableEq Const] :
-    ((toFirstOrderHorn Pred Var Const).trans
-      (FirstOrderHorn.toFirstOrder (language Pred Const) Var)).Agrees
-      (toFirstOrder Pred Var Const) := by
-  refine ⟨fun T q => ?_, fun T q => Iff.rfl⟩
-  obtain ⟨P, X⟩ := T
-  change _ ⊨ᵇ q ↔ _ ⊨ᵇ q
-  exact entails_congr (fun M _ _ => models_iff P X) q
-
+theorem toFirstOrderHorn_trans_toFirstOrder_agrees {Pred : Type u} (arity : Pred → ℕ)
+    (Var : Type v) (Const : Type w) [DecidableEq Var] [DecidableEq Const] :
+    ((toFirstOrderHorn arity Var Const).trans
+      (FirstOrderHorn.toFirstOrder (language arity Const) Var)).Agrees
+      (toFirstOrder arity Var Const) := by
+  refine ⟨fun T q => ?_, fun T q => ?_⟩
+  · change _ ⊨ᵇ _ ↔ _ ⊨ᵇ _
+    exact entails_congr (fun M _ _ => models_iff T.program T.wellFormed T.facts T.factsWellFormed) _
+  · exact entails_query_congr (fun M _ _ => realize_groundAtom q.1 q.2 default)
 end Cslib.Logic.FunctionFreeHorn

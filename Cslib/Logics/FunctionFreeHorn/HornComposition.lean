@@ -38,7 +38,7 @@ theorem finEmbedding_trans_mapEmbedding_agrees (Atom : Type u) (Var : Type v) (C
     [DecidableEq Atom] [DecidableEq Var] [DecidableEq Const] :
     ((Horn.finEmbedding Atom).trans
       (Horn.mapEmbedding (nullary Const) (nullary_injective Const))).Agrees
-      ((ofFinHorn Atom Var Const).trans (toHorn Atom Var Const)) := by
+      ((ofFinHorn Atom Var Const).trans (toHorn (fun _ : Atom => 0) Var Const)) := by
   have key : ∀ P : Horn.FinProgram Atom,
       Horn.Program.map (nullary Const) P.toProgram =
         (ofFinProgram Var Const P).matchGroundAll (∅ : Finset (GroundAtom Atom Const)) := by

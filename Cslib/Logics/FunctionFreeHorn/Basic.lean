@@ -20,6 +20,7 @@ Evaluation grounds the program over the *active domain* (the constants of `X` an
 - `Term`, `Atom`, `GroundAtom`, `Rule`, `Program` : syntax.
 - `Program.Derives` : derivability under arbitrary substitutions `Var → Const`.
 - `Program.Safe` : every head variable of every rule occurs in its body.
+- `Atom.WellFormed`, `GroundAtom.WellFormed`, `Rule.WellFormed`, `Program.WellFormed` : every atom has as many arguments as the arity of its predicate.
 - `Program.ground` : all instances of the rules with variables assigned in a given domain.
 - `Program.eval` : naive evaluation of the program grounded over the active domain.
 
@@ -72,6 +73,24 @@ structure Program (Pred Var Const : Type*) where
   rules : Finset (Rule Pred Var Const)
 
 variable {Pred Var Const : Type*}
+
+/-! ### Arities -/
+
+/-- The atom has as many arguments as the arity of its predicate. -/
+def Atom.WellFormed (arity : Pred → ℕ) (a : Atom Pred Var Const) : Prop :=
+  a.args.length = arity a.pred
+
+/-- The ground atom has as many arguments as the arity of its predicate. -/
+def GroundAtom.WellFormed (arity : Pred → ℕ) (g : GroundAtom Pred Const) : Prop :=
+  g.args.length = arity g.pred
+
+/-- Every atom of the rule is well-formed. -/
+def Rule.WellFormed (arity : Pred → ℕ) (r : Rule Pred Var Const) : Prop :=
+  r.head.WellFormed arity ∧ ∀ b ∈ r.body, b.WellFormed arity
+
+/-- Every rule of the program is well-formed. -/
+def Program.WellFormed (arity : Pred → ℕ) (P : Program Pred Var Const) : Prop :=
+  ∀ r ∈ P.rules, r.WellFormed arity
 
 /-! ### Variables, constants, substitution -/
 

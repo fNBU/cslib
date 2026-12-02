@@ -125,7 +125,7 @@ end Horn
 Each docstring lists the intended sorts and constructors. -/
 
 /-- Function-free Horn programs. Sorts: term, atom, rule. Constructors: a variable, a constant, a predicate applied to `n` terms, a rule with a head and `n` body atoms. Input facts are rules with no body. Theories are the finite sets of rules. -/
-def FunctionFreeHorn.syntacticLogic (Pred Var Const : Type u) : SyntacticLogic.{0, u} :=
+def FunctionFreeHorn.syntacticLogic (Pred Var Const : Type u) (arity : Pred → ℕ) : SyntacticLogic.{0, u} :=
   sorry
 
 /-- Horn programs with function symbols over `L`. As `FunctionFreeHorn.syntacticLogic`, with a term constructor for each function symbol; every set of rules is a theory. -/
@@ -161,19 +161,19 @@ Ground equations → equational theories is proved: `Equational.localOfGround`. 
 /-- An atom becomes a predicate applied to no terms; a clause becomes a rule. -/
 def FunctionFreeHorn.localOfHorn (Atom Var Const : Type u) [DecidableEq Atom] :
     LocalEmbedding (Horn.finSyntacticLogic Atom)
-      (FunctionFreeHorn.syntacticLogic Atom Var Const) :=
+      (FunctionFreeHorn.syntacticLogic Atom Var Const fun _ => 0) :=
   sorry
 
 /-- A constant becomes a function symbol applied to no terms. -/
-def FirstOrderHorn.localOfFunctionFree (Pred Var Const : Type u) :
-    LocalEmbedding (FunctionFreeHorn.syntacticLogic Pred Var Const)
-      (FirstOrderHorn.syntacticLogic (FunctionFreeHorn.language Pred Const) Var) :=
+def FirstOrderHorn.localOfFunctionFree (Pred Var Const : Type u) (arity : Pred → ℕ) :
+    LocalEmbedding (FunctionFreeHorn.syntacticLogic Pred Var Const arity)
+      (FirstOrderHorn.syntacticLogic (FunctionFreeHorn.language arity Const) Var) :=
   sorry
 
 /-- A rule becomes a clause with the constraint `⊤`. -/
-def ConstrainedHorn.localOfFunctionFree (Pred Var Const : Type u) :
-    LocalEmbedding (FunctionFreeHorn.syntacticLogic Pred Var Const)
-      (ConstrainedHorn.syntacticLogic (FunctionFreeHorn.language Pred Const) Pred Var) :=
+def ConstrainedHorn.localOfFunctionFree (Pred Var Const : Type u) (arity : Pred → ℕ) :
+    LocalEmbedding (FunctionFreeHorn.syntacticLogic Pred Var Const arity)
+      (ConstrainedHorn.syntacticLogic (FunctionFreeHorn.language arity Const) Pred Var) :=
   sorry
 
 /-- An equation becomes a rule with no body. Sentences and queries of equational logic have the same sort, so this needs the queries of Horn clauses with equality to be rules with no body. -/
@@ -214,9 +214,10 @@ def HigherOrder.localOfFirstOrder (L : Language.{u, u}) (Var : Type u) :
 Each statement needs hypotheses saying that the languages have enough symbols; they are given in the docstrings and are not yet part of the statements. -/
 
 /-- Grounding is not local: with two constants and a variable, the fact `p(x)` entails `p(c)` for both constants, and no single propositional clause does that for two distinct query atoms. -/
-theorem Horn.isEmpty_localEmbedding_functionFree (Pred Var Const Atom : Type u) [DecidableEq Atom]
+theorem Horn.isEmpty_localEmbedding_functionFree (Pred Var Const Atom : Type u) (arity : Pred → ℕ)
+    [DecidableEq Atom]
     [Nonempty Pred] [Nonempty Var] [Nontrivial Const] :
-    IsEmpty (LocalEmbedding (FunctionFreeHorn.syntacticLogic Pred Var Const)
+    IsEmpty (LocalEmbedding (FunctionFreeHorn.syntacticLogic Pred Var Const arity)
       (Horn.syntacticLogic Atom)) := by
   sorry
 
