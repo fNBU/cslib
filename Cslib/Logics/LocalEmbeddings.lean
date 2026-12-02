@@ -136,8 +136,8 @@ def FirstOrderHorn.syntacticLogic (L : Language.{u, u}) (Var : Type u) : Syntact
 def HornEquality.syntacticLogic (L : Language.{u, u}) (Var : Type u) : SyntacticLogic.{0, u} :=
   sorry
 
-/-- Constrained Horn clauses over the background language `L`. Sorts: term, atom, formula of `L`, clause. -/
-def ConstrainedHorn.syntacticLogic (L : Language.{u, u}) (Pred Var : Type u) :
+/-- Constrained Horn clauses over the background language `L`. Sorts: term, atom, formula of `L`, head, clause. A head is an atom or a formula of `L`. -/
+def ConstrainedHorn.syntacticLogic (L : Language.{u, u}) (Pred Var : Type u) (arity : Pred → ℕ) :
     SyntacticLogic.{0, u} :=
   sorry
 
@@ -173,7 +173,7 @@ def FirstOrderHorn.localOfFunctionFree (Pred Var Const : Type u) (arity : Pred �
 /-- A rule becomes a clause with the constraint `⊤`. -/
 def ConstrainedHorn.localOfFunctionFree (Pred Var Const : Type u) (arity : Pred → ℕ) :
     LocalEmbedding (FunctionFreeHorn.syntacticLogic Pred Var Const arity)
-      (ConstrainedHorn.syntacticLogic (FunctionFreeHorn.language arity Const) Pred Var) :=
+      (ConstrainedHorn.syntacticLogic (FunctionFreeHorn.language arity Const) Pred Var arity) :=
   sorry
 
 /-- An equation becomes a rule with no body. Sentences and queries of equational logic have the same sort, so this needs the queries of Horn clauses with equality to be rules with no body. -/
@@ -192,9 +192,9 @@ def FirstOrderLogic.localOfHornEquality (L : Language.{u, u}) (Var : Type u) :
   sorry
 
 /-- A clause becomes the implication from its constraint and body to its head. -/
-def Modulo.localOfConstrainedHorn (L : Language.{u, u}) (Pred Var : Type u) :
-    LocalEmbedding (ConstrainedHorn.syntacticLogic L Pred Var)
-      (Modulo.syntacticLogic L (ConstrainedHorn.predicateLanguage Pred) Var) :=
+def Modulo.localOfConstrainedHorn (L : Language.{u, u}) (Pred Var : Type u) (arity : Pred → ℕ) :
+    LocalEmbedding (ConstrainedHorn.syntacticLogic L Pred Var arity)
+      (Modulo.syntacticLogic L (ConstrainedHorn.predicateLanguage arity) Var) :=
   sorry
 
 /-- Every constructor is translated to itself; no symbol is fixed. -/
