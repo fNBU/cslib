@@ -13,7 +13,7 @@ public import Cslib.Logics.FirstOrderHorn.Basic
 
 The syntax of Horn programs over a first-order language `L` with variables in `Var` has three sorts: terms, atoms and rules. Its constructors are the variables, the function symbols of `L`, the relation symbols of `L` (building atoms from terms), and a rule with `n` body atoms. Sentences are rules and queries are atoms. Every set of rules is a theory.
 
-A query may contain variables, which are read as universally quantified: a theory entails an atom exactly when, in every Herbrand model, every instance of the atom by terms over the Herbrand universe belongs to the model.
+A query may contain variables. Each variable of the query is read as its own fresh constant, distinct from the other variables and from the symbols of `L`. The Herbrand universe of the extended language consists of the terms of `L` over these constants together with the element `★`, and the variables of the rules range over it. A theory entails a query if the query, with its variables as constants, belongs to every Herbrand model of the theory over the extended universe.
 
 ## Main definitions
 
@@ -23,8 +23,8 @@ A query may contain variables, which are read as universally quantified: a theor
 
 ## Main statements
 
-- `entails_iff_forall_derives` : entailment of a query is derivability of all its instances over the Herbrand universe.
-- `entails_instance` : entailment of a query implies entailment of each of its instances by closed terms. The converse fails: with one constant `c` and the program `p(c)`, every closed instance of `p(x)` is entailed, but `p(x)` is not, because the Herbrand universe has the additional element `★`.
+- `entails_iff_extendedDerives` : entailment of a query is derivability of the query with its variables as constants.
+- `entails_instance` : entailment of a query implies entailment of each of its instances by closed terms. The converse fails: with one constant `c` and the program `p(c)`, every closed instance of `p(x)` is entailed, but `p(x)` is not.
 -/
 
 @[expose] public section
@@ -91,14 +91,23 @@ def denote {L : Language.{u, u}} {Var : Type u} {s : PhraseSort}
       | .rel R => fun args => ⟨_, R, args⟩
       | .rule _ => fun args => ⟨args none, List.ofFn fun i => args (some i)⟩) φ
 
-/-- Horn programs as a syntactic logic: sentences are rules, queries are atoms, and every set of rules is a theory. A theory entails a query if, in every Herbrand model of the denoted rules, every instance of the denoted atom by terms over the Herbrand universe belongs to the model. -/
+/-- The Herbrand models of a set of rules over the extended universe: sets of atoms with constants in `Var ⊕ Unit` (the query variables and `★`) closed under every instance of every rule. -/
+def extendedModels {L : Language.{u, u}} {Var : Type u} (R : Set (Rule L Var)) :
+    Set (Set (Atom L (Var ⊕ Unit))) :=
+  {M | ∀ r ∈ R, ∀ σ : Var → L.Term (Var ⊕ Unit),
+    (∀ b ∈ r.body, b.subst σ ∈ M) → r.head.subst σ ∈ M}
+
+/-- The query variables as constants of the extended universe. -/
+def queryConstants {L : Language.{u, u}} {Var : Type u} : Var → L.Term (Var ⊕ Unit) :=
+  fun v => .var (.inl v)
+
+/-- Horn programs as a syntactic logic: sentences are rules, queries are atoms, and every set of rules is a theory. A theory entails a query if the query, with its variables as fresh constants, belongs to every Herbrand model of the denoted rules over the extended universe. -/
 def syntacticLogic (L : Language.{u, u}) (Var : Type u) : SyntacticLogic.{0, u} where
   signature := signature L Var
   sentence := .rule
   query := .atom
   IsTheory _ := True
-  Entails T q := ∀ M ∈ (⟨denote '' T⟩ : Program L Var).models, ∀ σ : Var → L.Term Unit,
-    (denote (s := .atom) q).subst σ ∈ M
+  Entails T q := ∀ M ∈ extendedModels (denote '' T), (denote (s := .atom) q).subst queryConstants ∈ M
 
 /-- The closed phrase for a term. -/
 def quoteTerm {L : Language.{u, u}} {Var : Type u} :
@@ -157,57 +166,54 @@ theorem denote_quote {L : Language.{u, u}} {Var : Type u} (s : PhraseSort)
   | .rule => denote_quoteRule d
 
 /-- A ground atom as an atom with variables in `Var`. -/
-def GroundAtom.relabel {L : Language.{u, u}} (Var : Type u) (g : GroundAtom L) : Atom L Var :=
+def GroundAtom.relabel {L : Language.{u, u}} (Var : Type*) (g : GroundAtom L) : Atom L Var :=
   ⟨g.arity, g.rel, fun i => (g.args i).relabel Empty.elim⟩
 
-theorem subst_groundRelabel {L : Language.{u, u}} {Var : Type u} (g : GroundAtom L)
-    (σ : Var → L.Term Unit) : (GroundAtom.relabel Var g).subst σ = g.toHerbrand := by
+theorem subst_groundRelabel {L : Language.{u, u}} {Var γ : Type*} (g : GroundAtom L)
+    (σ : Var → L.Term γ) : (GroundAtom.relabel Var g).subst σ = GroundAtom.relabel γ g := by
   obtain ⟨n, R, args⟩ := g
-  change (⟨n, R, fun i => ((args i).relabel Empty.elim).subst σ⟩ : Atom L Unit) = _
+  change (⟨n, R, fun i => ((args i).relabel Empty.elim).subst σ⟩ : Atom L γ) = _
   congr 1
   funext i
   rw [term_subst_relabel]
   exact term_subst_empty _ _
 
-theorem forall_instance_iff {L : Language.{u, u}} {Var : Type u} (P : Program L Var) (g : GroundAtom L) :
-    (∀ M ∈ P.models, ∀ σ : Var → L.Term Unit, (GroundAtom.relabel Var g).subst σ ∈ M) ↔
-      ∀ M ∈ P.models, g.toHerbrand ∈ M := by
-  simp only [subst_groundRelabel]
-  exact ⟨fun h M hM => h M hM fun _ => .var (), fun h M hM _ => h M hM⟩
-
-theorem models_forall_instance_iff_derives {L : Language.{u, u}} {Var : Type u} (P : Program L Var)
-    (a : Atom L Var) :
-    (∀ M ∈ P.models, ∀ σ : Var → L.Term Unit, a.subst σ ∈ M) ↔
-      ∀ σ : Var → L.Term Unit, P.Derives (a.subst σ) := by
-  constructor
-  · intro h σ
-    exact h {b | P.Derives b} (fun r hr σ hb => Program.Derives.rule hr σ hb) σ
-  · intro h M hM σ
-    have hd := h σ
-    generalize a.subst σ = b at hd
-    induction hd with
-    | rule hr τ _ ih => exact hM _ hr τ ih
-
-/-- Entailment of a query is derivability of all its instances over the Herbrand universe. -/
-theorem entails_iff_forall_derives {L : Language.{u, u}} {Var : Type u}
-    (T : Set (Closed (signature L Var) .rule)) (q : Closed (signature L Var) .atom) :
-    (syntacticLogic L Var).Entails T q ↔
-      ∀ σ : Var → L.Term Unit, (⟨denote '' T⟩ : Program L Var).Derives ((denote (s := .atom) q).subst σ) :=
-  models_forall_instance_iff_derives _ _
-
-theorem toHerbrand_subst {L : Language.{u, u}} {Var : Type u} (σ : Var → L.Term Empty) (b : Atom L Var) :
-    GroundAtom.toHerbrand (b.subst σ) = b.subst (fun v => (σ v).relabel Empty.elim) := by
-  simp only [GroundAtom.toHerbrand, Atom.subst]
+theorem atom_subst_subst {L : Language.{u, u}} {α : Type u} {β γ : Type*} (a : Atom L α) (σ : α → L.Term β)
+    (τ : β → L.Term γ) : (a.subst σ).subst τ = a.subst (fun v => (σ v).subst τ) := by
+  obtain ⟨n, R, args⟩ := a
+  change (⟨n, R, fun i => ((args i).subst σ).subst τ⟩ : Atom L γ) = _
   congr 1
   funext i
-  exact (term_relabel_subst _ _ _).trans (by simp only [])
+  exact term_subst_subst _ _ _
 
-/-- Entailment of a query implies entailment of each instance of it by closed terms. -/
-theorem entails_instance {L : Language.{u, u}} {Var : Type u}
-    (T : Set (Closed (signature L Var) .rule)) (q : Closed (signature L Var) .atom)
-    (h : (syntacticLogic L Var).Entails T q) (σ : Var → L.Term Empty) :
-    (entailmentSystem L Var).Entails (⟨denote '' T⟩ : Program L Var) ((denote (s := .atom) q).subst σ) :=
-  fun M hM => (toHerbrand_subst σ _).symm ▸ h M hM _
+theorem toHerbrand_eq_relabel {L : Language.{u, u}} (g : GroundAtom L) :
+    g.toHerbrand = GroundAtom.relabel Unit g := rfl
+
+/-- Models over the Herbrand universe `Unit` induce models over the extended universe, and conversely, so that ground atoms are entailed in the same way. -/
+theorem ground_entails_iff {L : Language.{u, u}} {Var : Type u} (P : Program L Var) (g : GroundAtom L) :
+    (∀ M ∈ extendedModels P.rules, GroundAtom.relabel (Var ⊕ Unit) g ∈ M) ↔
+      ∀ M ∈ P.models, g.toHerbrand ∈ M := by
+  constructor
+  · intro h M hM
+    let E : Set (Atom L (Var ⊕ Unit)) := {a | a.subst (fun _ => .var ()) ∈ M}
+    have hE : E ∈ extendedModels P.rules := by
+      intro r hr σ hb
+      have := hM r hr (fun v => (σ v).subst fun _ => .var ()) fun b hb' => by
+        simpa only [E, Set.mem_ofPred_eq, atom_subst_subst] using hb b hb'
+      simpa only [E, Set.mem_ofPred_eq, atom_subst_subst] using this
+    have := h E hE
+    simp only [E, Set.mem_ofPred_eq, subst_groundRelabel] at this
+    exact this
+  · intro h M hM
+    let N : Set (HerbrandAtom L) := {a | a.subst (fun u => .var (.inr u)) ∈ M}
+    have hN : N ∈ P.models := by
+      intro r hr σ hb
+      have := hM r hr (fun v => (σ v).subst fun u => .var (.inr u)) fun b hb' => by
+        have := hb b hb'
+        simpa only [N, Set.mem_ofPred_eq, atom_subst_subst] using this
+      simpa only [N, Set.mem_ofPred_eq, atom_subst_subst] using this
+    have := h N hN
+    simpa only [N, Set.mem_ofPred_eq, toHerbrand_eq_relabel, subst_groundRelabel] using this
 
 /-- A program translates to its rules, and a ground atom to itself. -/
 def conservativeTranslation (L : Language.{u, u}) (Var : Type u) :
@@ -227,8 +233,61 @@ def conservativeTranslation (L : Language.{u, u}) (Var : Type u) :
       exact congrArg Program.mk himage
     have hq : denote (s := .atom) (quote .atom (GroundAtom.relabel Var g)) = GroundAtom.relabel Var g :=
       denote_quote .atom _
-    have h2 := forall_instance_iff (⟨denote (s := .rule) '' (quote .rule '' P.rules)⟩ : Program L Var) g
-    rw [← hq] at h2
+    have hq2 : (denote (s := .atom) (quote .atom (GroundAtom.relabel Var g))).subst queryConstants =
+        GroundAtom.relabel (Var ⊕ Unit) g := by
+      rw [hq]
+      exact subst_groundRelabel g _
+    have h2 := ground_entails_iff (⟨denote (s := .rule) '' (quote .rule '' P.rules)⟩ : Program L Var) g
+    rw [← hq2] at h2
     exact h2.trans (Iff.of_eq (congrArg (fun Q : Program L Var => ∀ M ∈ Q.models, g.toHerbrand ∈ M) hP))
+
+/-- Derivability over the extended universe. -/
+inductive ExtendedDerives {L : Language.{u, u}} {Var : Type u} (R : Set (Rule L Var)) :
+    Atom L (Var ⊕ Unit) → Prop
+  | rule {r : Rule L Var} : r ∈ R → (σ : Var → L.Term (Var ⊕ Unit)) →
+      (∀ b ∈ r.body, ExtendedDerives R (b.subst σ)) → ExtendedDerives R (r.head.subst σ)
+
+/-- Entailment of a query is derivability of the query with its variables as constants. -/
+theorem entails_iff_extendedDerives {L : Language.{u, u}} {Var : Type u}
+    (T : Set (Closed (signature L Var) .rule)) (q : Closed (signature L Var) .atom) :
+    (syntacticLogic L Var).Entails T q ↔
+      ExtendedDerives (denote '' T) ((denote (s := .atom) q).subst queryConstants) := by
+  constructor
+  · intro h
+    exact h {a | ExtendedDerives (denote '' T) a} fun r hr σ hb => ExtendedDerives.rule hr σ hb
+  · intro h M hM
+    generalize (denote (s := .atom) q).subst queryConstants = a at h
+    induction h with
+    | rule hr σ _ ih => exact hM _ hr σ ih
+
+theorem toHerbrand_subst {L : Language.{u, u}} {Var : Type u} (σ : Var → L.Term Empty) (b : Atom L Var) :
+    GroundAtom.toHerbrand (b.subst σ) = b.subst (fun v => (σ v).relabel Empty.elim) := by
+  simp only [GroundAtom.toHerbrand, Atom.subst]
+  congr 1
+  funext i
+  exact (term_relabel_subst _ _ _).trans (by simp only [])
+
+/-- Entailment of a query implies entailment of each instance of it by closed terms. -/
+theorem entails_instance {L : Language.{u, u}} {Var : Type u}
+    (T : Set (Closed (signature L Var) .rule)) (q : Closed (signature L Var) .atom)
+    (h : (syntacticLogic L Var).Entails T q) (σ : Var → L.Term Empty) :
+    (entailmentSystem L Var).Entails (⟨denote '' T⟩ : Program L Var) ((denote (s := .atom) q).subst σ) := by
+  intro M hM
+  let θ : Var ⊕ Unit → L.Term Unit := fun x => match x with
+    | .inl v => (σ v).relabel Empty.elim
+    | .inr _ => .var ()
+  let E : Set (Atom L (Var ⊕ Unit)) := {a | a.subst θ ∈ M}
+  have hE : E ∈ extendedModels (denote '' T) := by
+    intro r hr τ hb
+    have := hM r hr (fun v => (τ v).subst θ) fun b hb' => by
+      simpa only [E, Set.mem_ofPred_eq, atom_subst_subst] using hb b hb'
+    simpa only [E, Set.mem_ofPred_eq, atom_subst_subst] using this
+  let a : Atom L Var := denote (s := .atom) q
+  have h1 : a.subst queryConstants ∈ E := h E hE
+  have h2 : (a.subst queryConstants).subst θ ∈ M := h1
+  rw [atom_subst_subst] at h2
+  change GroundAtom.toHerbrand (a.subst σ) ∈ M
+  rw [toHerbrand_subst]
+  exact h2
 
 end Cslib.Logic.FirstOrderHorn

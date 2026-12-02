@@ -11,9 +11,9 @@ public import Cslib.Logics.FirstOrder.Modulo
 
 /-! # First-order logic, and first-order logic modulo theories, as syntactic logics
 
-The syntax of first-order logic with equality over a language `L` and variable names `Var` has two sorts, terms and formulas. Its constructors are the variables, the function symbols and relation symbols of `L`, equality of two terms, falsity, implication, and a quantifier for each variable name. Sentences and queries are both formulas. A formula with free variables is read as its universal closure: a structure satisfies it when it holds under every assignment of the variables.
+The syntax of first-order logic with equality over a language `L` and variable names `Var` has three sorts: terms, formulas and axioms. An axiom asserts one formula. Its constructors are the variables, the function symbols and relation symbols of `L`, equality of two terms, falsity, implication, and a quantifier for each variable name. Sentences are axioms and queries are formulas. A formula with free variables is read as its universal closure: a structure satisfies it when it holds under every assignment of the variables.
 
-Entailment is evaluated directly on the named syntax: a set of formulas entails a formula if every nonempty structure in which each of them holds under every assignment satisfies the formula under every assignment. Every set of formulas is a theory.
+Entailment is evaluated directly on the named syntax: a set of axioms entails a formula if every nonempty structure in which each asserted formula holds under every assignment satisfies the formula under every assignment. Every set of axioms is a theory.
 
 First-order logic modulo theories is the same syntax over `L.sum L'`, with entailment restricted to the structures whose `L`-part satisfies the class `K`.
 
@@ -41,6 +41,8 @@ inductive PhraseSort where
   | term
   /-- Formulas. -/
   | formula
+  /-- Axioms: a formula asserted as a sentence of a theory. -/
+  | «axiom»
 
 /-- The constructors of first-order logic over `L` with variable names `Var`. -/
 inductive Constructor (L : Language.{u, v}) (Var : Type w) where
@@ -58,6 +60,8 @@ inductive Constructor (L : Language.{u, v}) (Var : Type w) where
   | imp
   /-- Universal quantification over the name `x`. -/
   | all (x : Var)
+  /-- The axiom asserting a formula. -/
+  | «axiom»
 
 /-- The syntax of first-order logic. The positions of an equality are its two sides; those of an implication are its premise (`false`) and conclusion (`true`); a quantifier has one position, its body. -/
 def signature (L : Language.{u, v}) (Var : Type w) : Signature where
@@ -71,6 +75,7 @@ def signature (L : Language.{u, v}) (Var : Type w) : Signature where
     | .falsum => PEmpty
     | .imp => Bool
     | .all _ => Unit
+    | .«axiom» => Unit
   argSort
     | .var _, _ => .term
     | .func _, _ => .term
@@ -79,6 +84,7 @@ def signature (L : Language.{u, v}) (Var : Type w) : Signature where
     | .falsum, _ => .formula
     | .imp, _ => .formula
     | .all _, _ => .formula
+    | .«axiom», _ => .formula
   result
     | .var _ => .term
     | .func _ => .term
@@ -87,11 +93,13 @@ def signature (L : Language.{u, v}) (Var : Type w) : Signature where
     | .falsum => .formula
     | .imp => .formula
     | .all _ => .formula
+    | .«axiom» => .«axiom»
 
 /-- What a phrase of each sort denotes in a structure `M`: a term is a function from assignments to elements, a formula is a predicate on assignments. -/
 def Denotation (Var : Type w) (M : Type x) : PhraseSort → Type (max w x)
   | .term => (Var → M) → M
   | .formula => (Var → M) → Prop
+  | .«axiom» => (Var → M) → Prop
 
 open Classical in
 /-- Evaluate a closed phrase in `M`, updating assignments classically. The quantifier `all x` ranges over the assignments that differ from the current one at most at `x`. -/
@@ -105,12 +113,13 @@ def denote {L : Language.{u, v}} {Var : Type w} (M : Type x) [L.Structure M]
       | .equal => fun args v => args false v = args true v
       | .falsum => fun _ _ => False
       | .imp => fun args v => args false v → args true v
-      | .all x => fun args v => ∀ a : M, args () (Function.update v x a)) φ
+      | .all x => fun args v => ∀ a : M, args () (Function.update v x a)
+      | .«axiom» => fun args => args ()) φ
 
-/-- First-order logic as a syntactic logic: every set of formulas is a theory, and a set of formulas entails a formula if the formula holds under every assignment in every nonempty `L`-structure in which all the formulas hold under every assignment. -/
+/-- First-order logic as a syntactic logic: every set of axioms is a theory, and a set of axioms entails a formula if the formula holds under every assignment in every nonempty `L`-structure in which all the asserted formulas hold under every assignment. -/
 def syntacticLogic (L : Language.{u, u}) (Var : Type u) : SyntacticLogic.{0, u} where
   signature := signature L Var
-  sentence := .formula
+  sentence := .«axiom»
   query := .formula
   IsTheory _ := True
   Entails T q := ∀ (M : Type u) [L.Structure M] [Nonempty M],
@@ -133,7 +142,7 @@ def syntacticLogic (L : Language.{v, w}) (L' : Language.{x, u})
     (K : ∀ (M : Type (max v w x u)) [L.Structure M], Prop) (Var : Type u) :
     SyntacticLogic.{0, max u v w x} where
   signature := FirstOrderLogic.signature (L.sum L') Var
-  sentence := .formula
+  sentence := .«axiom»
   query := .formula
   IsTheory _ := True
   Entails T q := ∀ (M : Type (max v w x u)) [L.Structure M] [L'.Structure M] [Nonempty M], K M →

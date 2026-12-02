@@ -14,7 +14,7 @@ public import Mathlib.Data.Set.Finite.Range
 
 The syntax of function-free Horn programs has three sorts: terms, atoms and rules. Its constructors are the variables, the constants, a predicate applied to as many terms as its arity, and a rule with a head atom and `n` body atoms. Sentences are rules and queries are atoms. A theory is a finite set of safe rules; a rule with no body is an input fact.
 
-A set of rules entails an atom, possibly with variables, if every ground instance of the atom belongs to every Herbrand model of the rules, where a Herbrand model is a set of ground atoms closed under the matches of each rule. Variables of a query are therefore read as universally quantified.
+A set of rules entails an atom, possibly with variables, if under every assignment of its variables in `Option Const` the atom is a member of every Herbrand model of the rules, where a Herbrand model is a set of ground atoms closed under the matches of each rule. The assignment `none` is an element named by no constant and occurring in no rule, and no ground atom mentions it; a query with a variable is therefore never entailed.
 
 ## Main definitions
 
@@ -24,7 +24,8 @@ A set of rules entails an atom, possibly with variables, if every ground instanc
 
 ## Main statements
 
-- `entails_iff_forall_instances` : a query is entailed iff all its ground instances are.
+- `entails_iff_forall_instances` : a query is entailed iff, for every assignment in `Option Const`, it has a ground instance and that instance is entailed.
+- `not_entails_of_mem_args_var` : a query with a variable is not entailed.
 -/
 
 @[expose] public section
@@ -100,14 +101,14 @@ def ClosedUnder (M : Set (GroundAtom Pred Const)) (r : Rule Pred Var Const) : Pr
     ∀ g, r.head.Matches σ g → g ∈ M
 
 open scoped Classical in
-/-- Function-free Horn logic as a syntactic logic. Sentences are rules and queries are atoms. A theory is a finite set of safe rules. A set of rules entails a query if every ground atom matched by the query belongs to every set of ground atoms that is closed under all the rules. -/
+/-- Function-free Horn logic as a syntactic logic. Sentences are rules and queries are atoms. A theory is a finite set of safe rules. A set of rules entails a query if under every assignment of the variables of the query in `Option Const` (where `none` is an element named by no constant) the query matches a member of every set of ground atoms that is closed under all the rules. -/
 noncomputable def syntacticLogic (Pred Var Const : Type u) (arity : Pred → ℕ) : SyntacticLogic.{0, u} where
   signature := signature Pred Var Const arity
   sentence := .rule
   query := .atom
   IsTheory T := T.Finite ∧ ∀ φ ∈ T, (denote φ : Rule Pred Var Const).Safe
   Entails T q := ∀ M : Set (GroundAtom Pred Const), (∀ φ ∈ T, ClosedUnder M (denote φ)) →
-    ∀ σ : Var → Option Const, ∀ g, (denote q : Atom Pred Var Const).Matches σ g → g ∈ M
+    ∀ σ : Var → Option Const, ∃ g ∈ M, (denote q : Atom Pred Var Const).Matches σ g
 
 /-! ### Closed phrases of well-formed syntax -/
 
@@ -219,11 +220,37 @@ theorem denote_atom_wellFormed (q : Closed (signature Pred Var Const arity) .ato
     (denote q : Atom Pred Var Const).WellFormed arity :=
   denote_wellFormed q
 
-/-- Entailment of a query is entailment of all its ground instances. -/
+theorem Term.denotes_unique {σ : Var → Option Const} :
+    ∀ {t : Term Var Const} {c c' : Const}, t.Denotes σ c → t.Denotes σ c' → c = c'
+  | .var _, _, _, h, h' => Option.some.inj (h.symm.trans h')
+  | .const _, _, _, h, h' => h.symm.trans h'
+
+theorem Atom.Matches.unique {σ : Var → Option Const} {a : Atom Pred Var Const}
+    {g g' : GroundAtom Pred Const} (h : a.Matches σ g) (h' : a.Matches σ g') : g = g' := by
+  obtain ⟨hp, hargs⟩ := h
+  obtain ⟨hp', hargs'⟩ := h'
+  have key : ∀ (l : List (Term Var Const)) (m m' : List Const), List.Forall₂ (Term.Denotes σ) l m →
+      List.Forall₂ (Term.Denotes σ) l m' → m = m' := by
+    intro l
+    induction l with
+    | nil =>
+      intro m m' h1 h2
+      rw [List.forall₂_nil_left_iff.1 h1, List.forall₂_nil_left_iff.1 h2]
+    | cons t ts ih =>
+      intro m m' h1 h2
+      obtain ⟨c, cs, hc, hcs, rfl⟩ := List.forall₂_cons_left_iff.1 h1
+      obtain ⟨c', cs', hc', hcs', rfl⟩ := List.forall₂_cons_left_iff.1 h2
+      rw [Term.denotes_unique hc hc', ih _ _ hcs hcs']
+  cases g
+  cases g'
+  simp only [GroundAtom.mk.injEq]
+  exact ⟨hp.symm.trans hp', key _ _ _ hargs hargs'⟩
+
+/-- Entailment of a query is entailment, for every assignment in `Option Const`, of the ground atom the assignment gives the query; an assignment gives none if it sends a variable of the query to `none`. -/
 theorem entails_iff_forall_instances (T : Set (Closed (signature Pred Var Const arity) .rule))
     (q : Closed (signature Pred Var Const arity) .atom) :
     (syntacticLogic Pred Var Const arity).Entails T q ↔
-      ∀ (σ : Var → Option Const) (g : GroundAtom Pred Const) (h : (denote q : Atom Pred Var Const).Matches σ g),
+      ∀ σ : Var → Option Const, ∃ (g : GroundAtom Pred Const) (h : (denote q : Atom Pred Var Const).Matches σ g),
         (syntacticLogic Pred Var Const arity).Entails T
           (quoteAtom (g.toAtom (Var := Var)) (GroundAtom.toAtom_wellFormed (by
             obtain ⟨hp, hargs⟩ := h
@@ -232,13 +259,37 @@ theorem entails_iff_forall_instances (T : Set (Closed (signature Pred Var Const 
             rw [← hp, ← hargs.length_eq]
             exact this))) := by
   constructor
-  · intro h σ g hm M hM σ' g' hm'
+  · intro h σ
+    obtain ⟨g, -, hm⟩ := h Set.univ (fun _ _ _ _ _ _ => Set.mem_univ _) σ
+    refine ⟨g, hm, fun M hM σ' => ?_⟩
+    obtain ⟨g', hg', hm'⟩ := h M hM σ
+    refine ⟨g, ?_, by rw [denote_quoteAtom]; exact (GroundAtom.matches_toAtom σ').2 rfl⟩
+    rwa [hm.unique hm']
+  · intro h M hM σ
+    obtain ⟨g, hm, he⟩ := h σ
+    obtain ⟨g', hg', hm'⟩ := he M hM (fun _ => none)
     rw [denote_quoteAtom] at hm'
-    exact (GroundAtom.matches_toAtom σ').1 hm' ▸ h M hM σ g hm
-  · intro h M hM σ g hm
-    have := h σ g hm M hM (fun _ => none) g
-    rw [denote_quoteAtom] at this
-    exact this ((GroundAtom.matches_toAtom _).2 rfl)
+    exact ⟨g, (GroundAtom.matches_toAtom _).1 hm' ▸ hg', hm⟩
+
+/-- A query with a variable argument is not entailed: assigning `none` to the variable gives no ground instance. -/
+theorem not_entails_of_mem_args_var (T : Set (Closed (signature Pred Var Const arity) .rule))
+    (q : Closed (signature Pred Var Const arity) .atom) {x : Var}
+    (hx : Term.var x ∈ (denote q : Atom Pred Var Const).args) :
+    ¬ (syntacticLogic Pred Var Const arity).Entails T q := by
+  intro h
+  obtain ⟨g, -, -, hargs⟩ := h Set.univ (fun _ _ _ _ _ _ => Set.mem_univ _) (fun _ => none)
+  have key : ∀ (l : List (Term Var Const)) (m : List Const),
+      List.Forall₂ (Term.Denotes fun _ : Var => (none : Option Const)) l m →
+      Term.var x ∉ l := by
+    intro l m hl
+    induction hl with
+    | nil => simp
+    | cons ht _ ih =>
+      intro hmem
+      rcases List.mem_cons.1 hmem with rfl | hmem
+      · exact absurd ht (by simp [Term.Denotes])
+      · exact ih hmem
+  exact key _ _ hargs hx
 
 /-! ### The embedding of `entailmentSystem` -/
 
@@ -332,14 +383,15 @@ noncomputable def ofEntailmentSystem (arity : Pred → ℕ) (Var Const : Type u)
   onQuery q := quoteAtom q.1.toAtom (GroundAtom.toAtom_wellFormed q.2)
   entails_iff T q := by
     change (∀ M, (∀ φ ∈ T.phrases, ClosedUnder M (denote φ : Rule Pred Var Const)) →
-        ∀ σ g, (denote (quoteAtom q.1.toAtom _) : Atom Pred Var Const).Matches σ g → g ∈ M) ↔
+        ∀ σ, ∃ g ∈ M, (denote (quoteAtom q.1.toAtom _) : Atom Pred Var Const).Matches σ g) ↔
       ∀ M ∈ T.program.matchModels, ↑T.facts ⊆ M → q.1 ∈ M
     simp only [T.closedUnder_phrases_iff, denote_quoteAtom, GroundAtom.matches_toAtom]
     constructor
     · intro h M hM hX
-      exact h M ⟨hM, hX⟩ (fun _ => none) q.1 rfl
-    · rintro h M ⟨hM, hX⟩ σ g rfl
-      exact h M hM hX
+      obtain ⟨g, hg, rfl⟩ := h M ⟨hM, hX⟩ (fun _ => none)
+      exact hg
+    · rintro h M ⟨hM, hX⟩ σ
+      exact ⟨q.1, h M hM hX, rfl⟩
 
 end
 
